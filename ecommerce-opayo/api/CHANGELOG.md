@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0-alpha.1 (unreleased)
+## 0.1.0-alpha.1 (2026-12-09)
 
 ### Added
 - A refund Opayo refuses, or does not answer, reaches the admin as the core's 424 with Opayo's reason, and can then be recorded on the website only with the core's `recordOnly`.

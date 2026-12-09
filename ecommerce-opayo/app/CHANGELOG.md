@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0-alpha.1 (unreleased)
+## 0.1.0-alpha.1 (2026-12-09)
 
 ### Added
 - Opayo payments for `@cwa/nuxt-ecommerce` 0.1.0-alpha.1, moved out of that module: `EcommerceOpayoCardForm` (`opayo:card`), `EcommerceOpayoPayPalButton` (`opayo:paypal`), `EcommerceOpayoApplePayButton` (`opayo:apple_pay`) and `EcommerceOpayoGooglePayButton` (`opayo:google_pay`), registered through the `ecommerce:payment-methods` hook without replacing a site's own entries.

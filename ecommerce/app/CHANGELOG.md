@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0-alpha.1 (unreleased)
+## 0.1.0-alpha.1 (2026-12-09)
 
 ### Breaking
 - Opayo moves to its own module, `@cwa/nuxt-ecommerce-opayo`. This module now has only the `offline` payment method built in. A site taking Opayo payments adds that module after this one and moves `ecommerce.opayo` (`environment`, `scriptUrl`) to `ecommerceOpayo`. The public runtime config's `ecommerce.opayoEnvironment` and `ecommerce.opayoScriptUrl` become `ecommerceOpayo.environment` and `ecommerceOpayo.scriptUrl`; the environment variable `NUXT_PUBLIC_ECOMMERCE_OPAYO_ENVIRONMENT` is unchanged. The components keep their names (`EcommerceOpayoCardForm`, `EcommerceOpayoPayPalButton`, `EcommerceOpayoApplePayButton`, `EcommerceOpayoGooglePayButton`) and registry keys (`opayo:card`, `opayo:paypal`, `opayo:apple_pay`, `opayo:google_pay`).

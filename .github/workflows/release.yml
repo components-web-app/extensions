@@ -37,4 +37,11 @@ jobs:
         run: pnpm pack --pack-destination "$RUNNER_TEMP/pack"
       - name: Publish
         working-directory: ${{ matrix.package }}
-        run: npm publish "$RUNNER_TEMP"/pack/*.tgz --access public --provenance --tag "$(case "$GITHUB_REF_NAME" in *-*) echo next;; *) echo latest;; esac)"
+        run: |
+          name="$(node -p "require('./package.json').name")"
+          version="$(node -p "require('./package.json').version")"
+          if npm view "$name@$version" version >/dev/null 2>&1; then
+            echo "$name@$version is already on npm."
+            exit 0
+          fi
+          npm publish "$RUNNER_TEMP"/pack/*.tgz --access public --provenance --tag "$(case "$GITHUB_REF_NAME" in *-*) echo next;; *) echo latest;; esac)"

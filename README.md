@@ -159,7 +159,8 @@ Every package in the repository shares one version, and no release secret is sto
    the tag, and pushes nowhere else, so it is safe to run again.
 4. The tag's release workflow checks each `app/package.json` has the tag's version, builds the workspace, packs it
    with pnpm (which builds `dist/` again through `prepack` and turns `workspace:*` into the version) and publishes it with npm through trusted publishing, with provenance. A
-   pre-release version goes to the `next` dist-tag, any other to `latest`.
+   pre-release version goes to the `next` dist-tag, any other to `latest`. A version already on npm, such as one
+   published by hand, is skipped.
 
 Once, for each new npm package: a trusted publisher can only be set on a package that exists, so publish its first
 version by hand (`pnpm pack`, then `npm publish <tarball> --access public --tag next` with your 2FA code). Then, on
