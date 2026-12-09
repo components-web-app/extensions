@@ -3,5 +3,5 @@
 # has a secret, ECOMMERCE_SECRETS_KEY (php -r "echo base64_encode(random_bytes(32));"). Never put keys in this file.
 silverback_ecommerce:
     currency: GBP
-    product_class: App\Entity\ProductPageData # your page data class, extending Silverback\EcommerceBundle\Entity\AbstractProduct
+    product_class: App\Entity\ProductPageData # src/Entity/ProductPageData.php, which cwa add creates
     order_number_prefix: SHOP-

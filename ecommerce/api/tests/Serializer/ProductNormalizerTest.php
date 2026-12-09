@@ -13,9 +13,9 @@ namespace Silverback\EcommerceBundle\Tests\Serializer;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Entity\Product;
 use Silverback\EcommerceBundle\Entity\ProductVariant;
 use Silverback\EcommerceBundle\Serializer\ProductNormalizer;
+use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Catalogue\Product;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 

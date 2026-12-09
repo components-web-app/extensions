@@ -716,3 +716,6 @@ outcome is chosen by the payload or queued with `FakeProvider::answerWith()`, an
 charged and refunded.
 Paid files are kept in an in-memory Flysystem storage (`TestBundle\Flysystem\TestStorage`), and emails go to the
 `null://` mailer, checked with Symfony's mailer assertions.
+`tests/Install` boots the same test app in an `install` environment whose product is the extension's
+`install/api/src/Entity/ProductPageData.php`, the class `cwa add ecommerce` creates, and sells it. It is skipped where
+that folder is missing, as in the split `components-web-app/ecommerce-bundle` repository.

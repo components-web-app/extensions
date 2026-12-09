@@ -17,7 +17,7 @@ use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\EcommerceBundle\Entity\AbstractProduct;
 use Silverback\EcommerceBundle\EventListener\OrderEmailListener;
 use Silverback\EcommerceBundle\SilverbackEcommerceBundle;
-use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Entity\Product;
+use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Catalogue\Product;
 use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;

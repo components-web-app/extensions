@@ -15,7 +15,7 @@ use ApiPlatform\Test\Client;
 use Doctrine\ORM\EntityManagerInterface;
 use Silverback\EcommerceBundle\Entity\ProductReview;
 use Silverback\EcommerceBundle\Model\ReviewStatus;
-use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Entity\Product;
+use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Catalogue\Product;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 trait ReviewTrait

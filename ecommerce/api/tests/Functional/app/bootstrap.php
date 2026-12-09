@@ -14,4 +14,9 @@ date_default_timezone_set('UTC');
 $loader = require __DIR__ . '/../../../vendor/autoload.php';
 require __DIR__ . '/AppKernel.php';
 
+const INSTALL_ENTITY_DIR = __DIR__ . '/../../../../install/api/src/Entity';
+if (is_dir(INSTALL_ENTITY_DIR)) {
+    $loader->addPsr4('App\\Entity\\', INSTALL_ENTITY_DIR);
+}
+
 return $loader;

@@ -28,7 +28,9 @@ needs another asks you to add that first, and `cwa remove` refuses to remove one
 come with `composer update` and `pnpm up`.
 
 Without `cwa`, install the packages yourself (`composer require`, `pnpm add`), list the Nuxt module in `modules`, and
-copy the files in the extension's `install/api/` to the same paths under `api/`.
+copy the files in the extension's `install/api/` to the same paths under `api/`. For `ecommerce` that includes
+`src/Entity/ProductPageData.php`, the shop's product page data; rename it or add fields as the site needs, and keep
+`product_class` naming it.
 
 Each package's README has the rest: `ecommerce/api`, `ecommerce/app`, `ecommerce-opayo/api` and `ecommerce-opayo/app`.
 
@@ -40,8 +42,10 @@ Each package's README has the rest: `ecommerce/api`, `ecommerce/app`, `ecommerce
   - `module` and `bundle`: the oldest `@cwa/nuxt` and `api-components-bundle` it works with.
   - `composer` and `packages`: its Composer and npm packages, with their constraints.
   - `nuxtModules`: the npm packages to register as Nuxt modules. Each must be one of its own `packages`.
-- `install/api/config/packages/` and `install/api/config/routes/`: the YAML settings `cwa add` copies into the project,
-  for bundles with no Symfony Flex recipe. Nothing else can be installed.
+- `install/api/`: the files `cwa add` copies into the project's `api/`, which the site then owns: YAML settings in
+  `config/packages/` and `config/routes/`, for bundles with no Symfony Flex recipe, and classes the bundle needs in
+  `src/`, `templates/` and `config/serializer/`, such as `ecommerce`'s `src/Entity/ProductPageData.php`, the product
+  page data class `product_class` names. Nothing else can be installed.
 - `api/`: the Symfony bundle, a Composer package of its own.
 - `app/`: the Nuxt module, an npm package of its own.
 

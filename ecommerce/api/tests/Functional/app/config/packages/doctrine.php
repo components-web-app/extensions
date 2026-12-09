@@ -29,9 +29,27 @@ return static function (ContainerConfigurator $container): void {
                     'dir' => '%kernel.project_dir%/../TestBundle/Entity',
                     'prefix' => 'Silverback\\EcommerceBundle\\Tests\\Functional\\TestBundle\\Entity',
                 ],
+                ...'install' === $container->env() ? [
+                    'Install' => [
+                        'is_bundle' => false,
+                        'type' => 'attribute',
+                        'dir' => INSTALL_ENTITY_DIR,
+                        'prefix' => 'App\\Entity',
+                    ],
+                ] : [
+                    'TestCatalogue' => [
+                        'is_bundle' => false,
+                        'type' => 'attribute',
+                        'dir' => '%kernel.project_dir%/../TestBundle/Catalogue',
+                        'prefix' => 'Silverback\\EcommerceBundle\\Tests\\Functional\\TestBundle\\Catalogue',
+                    ],
+                ],
             ],
         ],
     ]);
+    if ('install' === $container->env()) {
+        return;
+    }
     $container->extension('dama_doctrine_test', [
         'enable_static_connection' => true,
         'enable_static_meta_data_cache' => true,

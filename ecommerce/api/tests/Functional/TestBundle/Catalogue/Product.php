@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\EcommerceBundle\Tests\Functional\TestBundle\Entity;
+namespace Silverback\EcommerceBundle\Tests\Functional\TestBundle\Catalogue;
 
 use ApiPlatform\Metadata\ApiResource;
 use Doctrine\ORM\Mapping as ORM;

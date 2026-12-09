@@ -13,7 +13,7 @@ use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigura
 
 return static function (ContainerConfigurator $container): void {
     $container->extension('api_platform', [
-        'mapping' => ['paths' => ['%kernel.project_dir%/../TestBundle/Entity']],
+        'mapping' => ['paths' => ['%kernel.project_dir%/../TestBundle/Entity', 'install' === $container->env() ? INSTALL_ENTITY_DIR : '%kernel.project_dir%/../TestBundle/Catalogue']],
         'formats' => ['jsonld' => ['application/ld+json']],
         'patch_formats' => ['json' => ['application/merge-patch+json']],
         'enable_swagger_ui' => false,

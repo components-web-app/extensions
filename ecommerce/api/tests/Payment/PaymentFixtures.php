@@ -20,7 +20,7 @@ use Silverback\EcommerceBundle\Entity\Payment;
 use Silverback\EcommerceBundle\Entity\PaymentMethod;
 use Silverback\EcommerceBundle\Entity\ProductVariant;
 use Silverback\EcommerceBundle\Model\PaymentMethodKind;
-use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Entity\Product;
+use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Catalogue\Product;
 use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Entity\User;
 
 final class PaymentFixtures

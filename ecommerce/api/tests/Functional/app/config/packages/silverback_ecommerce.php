@@ -9,7 +9,7 @@
  * file that was distributed with this source code.
  */
 
-use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Entity\Product;
+use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Catalogue\Product;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 return static function (ContainerConfigurator $container): void {
@@ -20,7 +20,7 @@ return static function (ContainerConfigurator $container): void {
         ->set('test_secrets_key', 'dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHQ=');
     $container->extension('silverback_ecommerce', [
         'currency' => 'EUR',
-        'product_class' => Product::class,
+        'product_class' => 'install' === $container->env() ? 'App\\Entity\\ProductPageData' : Product::class,
         'order_number_prefix' => 'TEST-',
         'app_origin' => '%env(default:test_app_origin:TEST_APP_ORIGIN)%',
         'checkout' => [
