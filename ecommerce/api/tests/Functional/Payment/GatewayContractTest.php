@@ -306,7 +306,7 @@ class GatewayContractTest extends FunctionalTestCase
         self::assertSame([PaymentRefundedEvent::class, OrderRefundedEvent::class], array_values(array_filter(array_column(EventRecorder::all(), 'class'), static fn (string $class): bool => \in_array($class, [PaymentRefundedEvent::class, OrderRefundedEvent::class], true))));
     }
 
-    public function testARefundTheProviderRefusesIsA422AndChangesNothing(): void
+    public function testARefundTheProviderRefusesIsA424AndChangesNothing(): void
     {
         $client = static::createClient();
         self::createFakeMethod($client);
@@ -316,7 +316,7 @@ class GatewayContractTest extends FunctionalTestCase
 
         $client->request('POST', $order['@id'] . '/refund', self::ADMIN + ['json' => []]);
 
-        self::assertResponseStatusCodeSame(422);
+        self::assertResponseStatusCodeSame(424);
         self::assertSame('paid', self::readOrder($client, $order['@id'])['state']);
         self::assertSame([], EventRecorder::of(PaymentRefundedEvent::class));
     }

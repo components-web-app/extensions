@@ -454,7 +454,14 @@ components in proportion to what is left of each one's allocation. Lines or amou
 
 An order that is not paid, whose payment was taken
 through a gateway that is not installed, such as an imported order's, or whose gateway cannot refund, gets a 409; a
-refund the provider does not accept gets a 422 with its reason.
+refund the provider does not accept, or cannot be reached for, gets a 424 with its reason, and nothing is recorded.
+
+When the provider cannot make the refund, the admin makes it there themselves and records it with `recordOnly: true`,
+which never calls the provider. It needs a `reason` and the `refundedTotal` the admin was looking at (a 422 without
+them), so a refund the provider has made since is never recorded twice. Otherwise it is like any refund: the same
+lines and limits, reports, email, events and downloads. Its `OrderRefund` has `recordedOnly` true and `recordedBy` (the
+admin's user identifier), which only admins read. Admins also read each order's `refundableThroughProvider`, false when
+its payment's gateway is not installed or cannot refund, so only recording is possible.
 
 Payment states (`ecommerce_payment`): `new`, `pending`, `challenge`, `succeeded`, `failed`, `refunded` and `abandoned`.
 The merchant session key, card identifier and challenge result are never stored or logged.

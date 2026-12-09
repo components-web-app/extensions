@@ -532,6 +532,34 @@ class OpayoPaymentTest extends FunctionalTestCase
         self::assertSame(0, OpayoMock::pending());
     }
 
+    public function testARefundOpayoRefusesOrDoesNotAnswerGivesItsReasonAndCanThenBeRecordedOnly(): void
+    {
+        $client = static::createClient();
+        $order = self::placeOrder($client);
+        OpayoMock::queue(OpayoMock::paid(1299));
+        self::pay($client, $order);
+
+        OpayoMock::queue(OpayoMock::json(400, ['statusCode' => '4005', 'statusDetail' => 'The refund amount is more than the original transaction amount.', 'status' => 'Rejected']));
+        $refused = $client->request('POST', $order['@id'] . '/refund', self::ADMIN + ['json' => ['refundedTotal' => 0]]);
+        self::assertResponseStatusCodeSame(424);
+        self::assertStringContainsString('The refund amount is more than the original transaction amount.', $refused->toArray(false)['detail']);
+
+        OpayoMock::queue(OpayoMock::serverError());
+        $unanswered = $client->request('POST', $order['@id'] . '/refund', self::ADMIN + ['json' => ['refundedTotal' => 0]]);
+        self::assertResponseStatusCodeSame(424);
+        self::assertStringContainsString('Check with the payment provider', $unanswered->toArray(false)['detail']);
+        self::assertSame(0, OpayoMock::pending());
+
+        $requests = \count(OpayoMock::requests());
+        $client->request('POST', $order['@id'] . '/refund', self::ADMIN + ['json' => ['refundedTotal' => 0, 'recordOnly' => true, 'reason' => 'Refunded in MyOpayo']]);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertCount($requests, OpayoMock::requests());
+        $read = self::readOrder($client, $order['@id'], self::ADMIN);
+        self::assertSame(['refunded', ['refunded']], [$read['state'], array_column($read['payments'], 'status')]);
+        self::assertSame([[true, 'admin']], array_map(static fn (array $refund): array => [$refund['recordedOnly'], $refund['recordedBy']], $read['refunds']));
+    }
+
     public function testCardSecretsAreNeverPersistedOrLogged(): void
     {
         $client = static::createClient();

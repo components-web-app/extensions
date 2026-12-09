@@ -12,6 +12,7 @@
 namespace Silverback\EcommerceBundle\Model;
 
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 final class RefundInput
 {
@@ -44,6 +45,25 @@ final class RefundInput
      * The order's refunded total the admin was looking at: another refund since then stops this one.
      */
     public ?int $refundedTotal = null;
+
+    /**
+     * Records a refund the admin made at the payment provider themselves, without asking the provider to make it.
+     */
+    public bool $recordOnly = false;
+
+    #[Assert\Callback]
+    public function validateRecordOnly(ExecutionContextInterface $context): void
+    {
+        if (!$this->recordOnly) {
+            return;
+        }
+        if ('' === trim((string) $this->reason)) {
+            $context->buildViolation('Give a reason for a refund recorded on the website only.')->atPath('reason')->addViolation();
+        }
+        if (null === $this->refundedTotal) {
+            $context->buildViolation('Send the refunded total you were looking at.')->atPath('refundedTotal')->addViolation();
+        }
+    }
 
     /**
      * @return array<int, int>|null

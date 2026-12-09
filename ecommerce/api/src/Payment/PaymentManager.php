@@ -55,6 +55,7 @@ final readonly class PaymentManager
     public const string NOT_REFUNDABLE = 'Only a paid order can be refunded.';
     public const string OTHER_GATEWAY = 'This payment was taken through %s, not this site\'s gateway, so refund it there.';
     public const string NO_REFUNDS = 'This payment was taken through %s, which cannot refund it from here, so refund it there.';
+    public const string PROVIDER_UNREACHABLE = 'The payment provider could not be reached, so the refund may not have been made. Check with it before trying again.';
     public const string METHOD_UNAVAILABLE = 'This payment method is not available.';
     public const string NOT_PREPARED = 'The payment service is not available. Please try again shortly.';
     public const string NOTHING_TO_MARK_PAID = 'This order has no offline payment waiting to be marked as paid.';
@@ -212,14 +213,16 @@ final readonly class PaymentManager
     }
 
     /**
-     * @return string|null why the gateway did not refund it, or null once it is done
+     * @param string|null $recordedBy who recorded a refund made at the provider, when `$input->recordOnly`
+     *
+     * @return string|null why the provider did not refund it, or null once it is done
      *
      * @throws ConflictHttpException      when the order is not paid, was refunded since the admin looked, or its payment cannot be refunded through its gateway
      * @throws RefundNotPossibleException when the lines or amounts cannot be refunded
      */
-    public function refund(Order $order, RefundInput $input = new RefundInput()): ?string
+    public function refund(Order $order, RefundInput $input = new RefundInput(), ?string $recordedBy = null): ?string
     {
-        $outcome = $this->transaction->run(function () use ($order, $input): ConflictHttpException|RefundNotPossibleException|string|null {
+        $outcome = $this->transaction->run(function () use ($order, $input, $recordedBy): ConflictHttpException|RefundNotPossibleException|string|null {
             $this->transaction->lock($order);
             $payment = null;
             foreach ($order->getPayments() as $candidate) {
@@ -231,12 +234,15 @@ final readonly class PaymentManager
             if (OrderState::Paid !== $order->getState() || null === $payment) {
                 return new ConflictHttpException(self::NOT_REFUNDABLE);
             }
-            $gateway = $this->gateways->forPayment($payment);
-            if (null === $gateway) {
-                return new ConflictHttpException(\sprintf(self::OTHER_GATEWAY, $payment->getGateway()));
-            }
-            if (!$gateway instanceof RefundingGatewayInterface) {
-                return new ConflictHttpException(\sprintf(self::NO_REFUNDS, $payment->getGateway()));
+            $gateway = null;
+            if (!$input->recordOnly) {
+                $gateway = $this->gateways->forPayment($payment);
+                if (null === $gateway) {
+                    return new ConflictHttpException(\sprintf(self::OTHER_GATEWAY, $payment->getGateway()));
+                }
+                if (!$gateway instanceof RefundingGatewayInterface) {
+                    return new ConflictHttpException(\sprintf(self::NO_REFUNDS, $payment->getGateway()));
+                }
             }
 
             if (null !== $input->refundedTotal && $input->refundedTotal !== $order->getRefundedTotal()) {
@@ -252,16 +258,26 @@ final readonly class PaymentManager
                 return new RefundNotPossibleException('Nothing was paid for these products, so there is nothing to refund.');
             }
 
-            $result = $gateway->refund($payment, $refund->getAmount());
-            if (GatewayOutcome::Paid !== $result->outcome) {
-                return $result->statusDetail ?? 'The refund was not accepted.';
+            if (null === $gateway) {
+                $refund->markRecordedOnly($recordedBy);
+            } else {
+                try {
+                    $result = $gateway->refund($payment, $refund->getAmount());
+                } catch (\Throwable $exception) {
+                    $this->logger->error('The payment provider could not be reached to refund an order.', ['order' => $order->getNumber(), 'payment' => $payment->getVendorTxCode(), 'exception' => $exception]);
+
+                    return self::PROVIDER_UNREACHABLE;
+                }
+                if (GatewayOutcome::Paid !== $result->outcome) {
+                    return $result->statusDetail ?? 'The refund was not accepted.';
+                }
+                $refund->setTransactionId($result->transactionId);
             }
-            $refund->setTransactionId($result->transactionId);
             $order->addRefund($refund);
             $this->entityManager->persist($refund);
             if ($order->getRefundedTotal() === $order->getTotal()) {
                 $this->payments->apply($payment, PaymentStatus::REFUND);
-                $payment->markRefunded($result->transactionId, $now);
+                $payment->markRefunded($refund->getTransactionId(), $now);
                 $this->orders->apply($order, OrderState::REFUND);
                 $order->markRefundedAt($now);
                 $this->transaction->defer(new PaymentRefundedEvent($payment));

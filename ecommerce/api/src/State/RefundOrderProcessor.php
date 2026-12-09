@@ -17,6 +17,8 @@ use Silverback\EcommerceBundle\Entity\Order;
 use Silverback\EcommerceBundle\Exception\RefundNotPossibleException;
 use Silverback\EcommerceBundle\Model\RefundInput;
 use Silverback\EcommerceBundle\Payment\PaymentManager;
+use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 
@@ -25,7 +27,9 @@ use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
  */
 final readonly class RefundOrderProcessor implements ProcessorInterface
 {
-    public function __construct(private PaymentManager $payments)
+    public const int PROVIDER_FAILED = 424;
+
+    public function __construct(private PaymentManager $payments, private Security $security)
     {
     }
 
@@ -38,12 +42,12 @@ final readonly class RefundOrderProcessor implements ProcessorInterface
         }
 
         try {
-            $problem = $this->payments->refund($order, $data);
+            $problem = $this->payments->refund($order, $data, $data->recordOnly ? $this->security->getUser()?->getUserIdentifier() : null);
         } catch (RefundNotPossibleException $exception) {
             throw new UnprocessableEntityHttpException($exception->getMessage(), $exception);
         }
         if (null !== $problem) {
-            throw new UnprocessableEntityHttpException($problem);
+            throw new HttpException(self::PROVIDER_FAILED, $problem);
         }
 
         return $order;

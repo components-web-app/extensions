@@ -144,7 +144,7 @@ class PartialRefundTest extends FunctionalTestCase
             FakeProvider::reset();
             FakeProvider::${$answer} = $value;
             $response = $client->request('POST', $order['@id'] . '/refund', self::ADMIN + ['json' => ['lines' => [['position' => 0, 'amount' => 500]]]]);
-            self::assertResponseStatusCodeSame(422);
+            self::assertResponseStatusCodeSame(424);
         }
 
         self::assertStringContainsString('Check with the payment provider before trying again', $response->toArray(false)['detail']);

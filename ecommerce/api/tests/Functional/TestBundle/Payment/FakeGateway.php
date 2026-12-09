@@ -90,6 +90,9 @@ final readonly class FakeGateway implements PreparingGatewayInterface, ReturnHan
     public function refund(Payment $payment, int $amount): GatewayResult
     {
         FakeProvider::$calls[] = ['call' => 'refund', 'payment' => $payment->getVendorTxCode(), 'amount' => $amount];
+        if (FakeProvider::$unreachable) {
+            throw new \RuntimeException('The fake provider timed out.');
+        }
         if (FakeProvider::$unconfirmedRefunds) {
             return GatewayResult::pending(null, null, 'The fake provider did not confirm the refund. Check with the payment provider before trying again.');
         }

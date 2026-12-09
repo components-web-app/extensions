@@ -62,6 +62,20 @@ class OrderRefund
     private \DateTimeImmutable $refundedAt;
 
     /**
+     * Made by an admin at the payment provider and only recorded here, so no provider refund belongs to it.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    #[Groups([AdminOrderContextBuilder::GROUP])]
+    private bool $recordedOnly = false;
+
+    /**
+     * Who recorded it, for a refund recorded only.
+     */
+    #[ORM\Column(length: 180, nullable: true)]
+    #[Groups([AdminOrderContextBuilder::GROUP])]
+    private ?string $recordedBy = null;
+
+    /**
      * @var Collection<int, OrderRefundLine>
      */
     #[ORM\OneToMany(targetEntity: OrderRefundLine::class, mappedBy: 'refund', cascade: ['persist'])]
@@ -154,6 +168,23 @@ class OrderRefund
     public function setTransactionId(?string $transactionId): void
     {
         $this->transactionId = $transactionId;
+    }
+
+    public function isRecordedOnly(): bool
+    {
+        return $this->recordedOnly;
+    }
+
+    public function getRecordedBy(): ?string
+    {
+        return $this->recordedBy;
+    }
+
+    public function markRecordedOnly(?string $recordedBy): void
+    {
+        $this->recordedOnly = true;
+        $this->recordedBy = $recordedBy;
+        $this->transactionId = null;
     }
 
     public function getRefundedAt(): \DateTimeImmutable

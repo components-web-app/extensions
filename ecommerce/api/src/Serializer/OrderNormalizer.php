@@ -11,8 +11,11 @@
 
 namespace Silverback\EcommerceBundle\Serializer;
 
+use ApiPlatform\Metadata\CollectionOperationInterface;
 use Silverback\EcommerceBundle\Checkout\CheckoutAgreements;
 use Silverback\EcommerceBundle\Entity\Order;
+use Silverback\EcommerceBundle\Payment\Gateway\RefundingGatewayInterface;
+use Silverback\EcommerceBundle\Payment\PaymentGateways;
 use Symfony\Component\Serializer\Normalizer\NormalizerAwareInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerAwareTrait;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
@@ -23,7 +26,7 @@ final class OrderNormalizer implements NormalizerInterface, NormalizerAwareInter
 
     private const string ALREADY_CALLED = 'silverback_ecommerce_order_normalizer_called';
 
-    public function __construct(private readonly CheckoutAgreements $agreements)
+    public function __construct(private readonly CheckoutAgreements $agreements, private readonly PaymentGateways $gateways)
     {
     }
 
@@ -36,10 +39,26 @@ final class OrderNormalizer implements NormalizerInterface, NormalizerAwareInter
             return $normalized;
         }
 
-        return $normalized + [
+        $normalized += [
             'termsAcceptanceRequired' => $this->agreements->termsAcceptanceRequired($data),
             'immediateAccessConsentRequired' => $this->agreements->immediateAccessConsentRequired($data),
         ];
+        if (\in_array(AdminOrderContextBuilder::GROUP, (array) $context['groups'], true) && !($context['operation'] ?? null) instanceof CollectionOperationInterface) {
+            $normalized['refundableThroughProvider'] = $this->refundableThroughProvider($data);
+        }
+
+        return $normalized;
+    }
+
+    private function refundableThroughProvider(Order $order): bool
+    {
+        foreach ($order->getPayments() as $payment) {
+            if ($order->isPaidBy($payment)) {
+                return $this->gateways->forPayment($payment) instanceof RefundingGatewayInterface;
+            }
+        }
+
+        return false;
     }
 
     public function supportsNormalization(mixed $data, ?string $format = null, array $context = []): bool

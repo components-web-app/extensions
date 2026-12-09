@@ -3,6 +3,7 @@
 ## 0.1.0-alpha.1 (unreleased)
 
 ### Added
+- A refund Opayo refuses, or does not answer, reaches the admin as the core's 424 with Opayo's reason, and can then be recorded on the website only with the core's `recordOnly`.
 - The `opayo` gateway for `components-web-app/ecommerce-bundle` 0.1.0-alpha.1, moved out of that bundle: Opayo Pi cards with 3-D Secure, PayPal, Apple Pay (Opayo-managed certificate) and Google Pay, with refunds, status lookups for the reconcile command and Test connection.
 - `silverback_ecommerce_opayo` settings `sandbox_host` and `live_host`, which were `silverback_ecommerce.opayo.*`.
 - The old 3-D Secure notification route, `POST /payments/{paymentId}/opayo/3ds` (`silverback_ecommerce_opayo_3ds`), in `@SilverbackEcommerceOpayoBundle/config/routes.php`.
