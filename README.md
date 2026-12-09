@@ -80,14 +80,26 @@ pnpm test
 
 ## Releases
 
-Every package in the repository shares one version. To release:
+Every package in the repository shares one version, and no release secret is stored anywhere. To release:
 
-1. Set the version in each `app/package.json`, and add it to each CHANGELOG with the date.
+1. Set the version in each `app/package.json`, and replace `(unreleased)` with the date in each CHANGELOG heading,
+   such as `## 0.1.0-alpha.1 (2026-12-10)`.
 2. Tag the commit `v<version>`, such as `v0.1.0-alpha.1`, and push the tag.
+3. Run `bin/split <tag>`. With your own git credentials, it splits each `api/` folder at the tag with
+   `git subtree split` and pushes it to `main`, with the tag, in its read-only repository,
+   `components-web-app/ecommerce-bundle` and `components-web-app/ecommerce-opayo-bundle`. It refuses a tag that does
+   not exist or whose version is not a dated heading in each bundle's CHANGELOG, skips a repository that already has
+   the tag, and pushes nowhere else, so it is safe to run again.
+4. The tag's release workflow checks each `app/package.json` has the tag's version, packs it with pnpm (which turns
+   `workspace:*` into the version) and publishes it with npm through trusted publishing, with provenance. A
+   pre-release version goes to the `next` dist-tag, any other to `latest`.
 
-The release workflow then publishes each `app/` package to npm with provenance, and splits each `api/` folder into its
-read-only repository, `components-web-app/ecommerce-bundle` and `components-web-app/ecommerce-opayo-bundle`, with
-the same tag, which Packagist picks up. It needs the `NPM_TOKEN` and `SPLIT_ACCESS_TOKEN` secrets.
+Once, for each new npm package: a trusted publisher can only be set on a package that exists, so publish its first
+version by hand (`pnpm pack`, then `npm publish <tarball> --access public --tag next` with your 2FA code). Then, on
+npmjs.com, open the package's Settings › Trusted publisher, choose GitHub Actions, and enter
+`components-web-app/extensions` and `release.yml`.
+
+Once, for each bundle: submit its split repository on Packagist. Its GitHub hook then updates Packagist on each push.
 
 ## Licence
 

@@ -1,0 +1,43 @@
+#!/bin/sh
+# Usage: bin/split <tag>
+set -eu
+
+tag="${1:-}"
+case "$tag" in
+  v[0-9]*) ;;
+  *) echo "Usage: bin/split v<version>, such as bin/split v0.1.0-alpha.1" >&2; exit 64 ;;
+esac
+version="${tag#v}"
+
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+
+if ! git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+  echo "The tag $tag does not exist here. Create it, or git fetch --tags." >&2
+  exit 1
+fi
+
+packages="ecommerce/api:ecommerce-bundle ecommerce-opayo/api:ecommerce-opayo-bundle"
+
+for package in $packages; do
+  prefix="${package%%:*}"
+  if ! git show "$tag:$prefix/CHANGELOG.md" | grep -q -E "^## $(printf '%s' "$version" | sed 's/[.]/\\./g') \\([0-9]{4}-[0-9]{2}-[0-9]{2}\\)\$"; then
+    echo "$prefix/CHANGELOG.md at $tag has no heading \"## $version (<date>)\"." >&2
+    exit 1
+  fi
+done
+
+for package in $packages; do
+  prefix="${package%%:*}"
+  remote="git@github.com:components-web-app/${package#*:}.git"
+  echo "== $prefix -> $remote"
+
+  if git ls-remote --exit-code --tags "$remote" "refs/tags/$tag" >/dev/null 2>&1; then
+    echo "$tag is already there, skipped."
+    continue
+  fi
+
+  split="$(git subtree split --prefix="$prefix" "$tag")"
+  git push "$remote" "$split:refs/heads/main"
+  git push "$remote" "$split:refs/tags/$tag"
+done
