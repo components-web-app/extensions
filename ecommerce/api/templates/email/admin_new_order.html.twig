@@ -1,0 +1,16 @@
+{% extends '@SilverbackEcommerce/email/layout.html.twig' %}
+
+{% block message %}
+    <h1>New order {{ receipt.number }}</h1>
+    <p>
+        {{ receipt.billingAddress.firstName }} {{ receipt.billingAddress.lastName }} ({{ receipt.email }}) paid {{ receipt.total|ecommerce_money(receipt.currency) }}{% if receipt.paidAt %} on {{ receipt.paidAt|date('j F Y \\a\\t H:i e') }}{% endif %}.
+        {% if receipt.payment and receipt.payment.cardType %}<br>{% if receipt.payment.lastFourDigits %}Card: {{ receipt.payment.cardType }} ending {{ receipt.payment.lastFourDigits }}{% else %}Paid with: {{ receipt.payment.cardType }}{% endif %}{% endif %}
+        <br>Country: {{ receipt.billingAddress.country }}
+    </p>
+    {% if notes %}
+        <p><strong>Notes:</strong><br>{{ notes|nl2br }}</p>
+    {% endif %}
+    {{ include('@SilverbackEcommerce/email/_lines.html.twig') }}
+{% endblock %}
+
+{% block footer %}{% endblock %}

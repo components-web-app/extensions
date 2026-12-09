@@ -1,0 +1,18 @@
+{
+  "name": "ecommerce-opayo",
+  "description": "Opayo Pi payments for the ecommerce extension: cards with 3-D Secure, PayPal, Apple Pay and Google Pay",
+  "needs": [
+    "ecommerce"
+  ],
+  "module": "2.0.0-alpha.44",
+  "bundle": "2.0.0-alpha.48",
+  "composer": {
+    "components-web-app/ecommerce-opayo-bundle": "^0.1.0-alpha.1"
+  },
+  "packages": {
+    "@cwa/nuxt-ecommerce-opayo": "^0.1.0-alpha.1"
+  },
+  "nuxtModules": [
+    "@cwa/nuxt-ecommerce-opayo"
+  ]
+}

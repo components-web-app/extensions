@@ -1,0 +1,11 @@
+How did you find your books?
+
+Thank you for your order {{ order_number }}. We would love to hear what you think of what you bought.
+{% for product in products %}
+
+{{ product.title }}
+{% if product.url %}
+Write a review:
+{{ product.url }}
+{% endif %}
+{% endfor %}

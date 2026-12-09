@@ -1,0 +1,24 @@
+{% extends '@SilverbackEcommerce/email/layout.html.twig' %}
+
+{% block message %}
+    <h1>Your refund</h1>
+    <p>We have refunded {{ refund.amount|ecommerce_money(receipt.currency) }} for order {{ receipt.number }} to your original payment method. It can take a few days to reach your account.</p>
+    {% if refund.reason %}<p>Reason: {{ refund.reason }}</p>{% endif %}
+    <table role="presentation" style="width: 100%; border-collapse: collapse; margin: 16px 0;">
+        {% for line in refund.lines %}
+            <tr>
+                <td style="padding: 8px 0; border-bottom: 1px solid #e5e5e5;">{{ line.title }} <span style="color: #666666;">({{ line.format }})</span>{% if line.quantity > 1 %} × {{ line.quantity }}{% endif %}</td>
+                <td style="padding: 8px 0; border-bottom: 1px solid #e5e5e5; text-align: right; white-space: nowrap;">{{ line.amount|ecommerce_money(receipt.currency) }}</td>
+            </tr>
+        {% endfor %}
+        <tr>
+            <td style="padding: 8px 0; font-weight: bold;">Total refunded</td>
+            <td style="padding: 8px 0; text-align: right; font-weight: bold;">{{ refund.amount|ecommerce_money(receipt.currency) }}</td>
+        </tr>
+        {% if receipt.vatWording %}<tr><td colspan="2" style="padding: 8px 0; color: #666666;">{{ receipt.vatWording }}</td></tr>{% endif %}
+    </table>
+    {% if downloads_revoked %}
+        <p>{{ whole_order ? 'The files from this order' : 'The files for these products' }} can no longer be downloaded.</p>
+    {% endif %}
+    <p><a href="{{ receipt_url }}">View your receipts</a></p>
+{% endblock %}

@@ -1,0 +1,16 @@
+{
+  "name": "ecommerce",
+  "description": "A shop for digital goods: catalogue, basket, coupons, checkout, orders, downloads, receipts and sales reports",
+  "needs": [],
+  "module": "2.0.0-alpha.44",
+  "bundle": "2.0.0-alpha.48",
+  "composer": {
+    "components-web-app/ecommerce-bundle": "^0.1.0-alpha.1"
+  },
+  "packages": {
+    "@cwa/nuxt-ecommerce": "^0.1.0-alpha.1"
+  },
+  "nuxtModules": [
+    "@cwa/nuxt-ecommerce"
+  ]
+}

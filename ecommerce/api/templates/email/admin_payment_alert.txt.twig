@@ -1,0 +1,18 @@
+{% set explanations = {
+    amount_mismatch: 'The payment gateway reported an amount that does not match the order, so the payment was not accepted. Check with the gateway what was taken.',
+    late_success_refunded: 'A payment succeeded for an order that could no longer be paid, so it was refunded automatically.',
+    late_success_not_refunded: 'A payment succeeded for an order that could no longer be paid, and the automatic refund failed. Refund it by hand.',
+    outcome_unknown_abandoned: 'A payment the gateway never answered about was abandoned. Check with the gateway whether the card was charged.',
+} %}
+Payment alert for order {{ order.number }}
+
+{{ explanations[reason] ?? 'A payment needs checking.' }}
+
+Reason: {{ reason }}
+Order: {{ order.number }} ({{ order.state }}), {{ order.total|ecommerce_money(order.currency) }}
+Customer: {{ order.email }}
+Payment: {{ payment.id }} ({{ payment.gateway }}, {{ payment.status }}), {{ payment.amount|ecommerce_money(payment.currency) }}
+Transaction: {{ payment.transactionId ?? 'none' }}
+{% if payment.statusDetail %}
+Detail: {{ payment.statusDetail }}
+{% endif %}

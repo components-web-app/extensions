@@ -1,0 +1,13 @@
+{% extends '@SilverbackEcommerce/email/layout.html.twig' %}
+
+{% block message %}
+    <h1>Thank you for your order</h1>
+    <p>Order {{ receipt.number }}{% if receipt.paidAt %}, paid on {{ receipt.paidAt|date('j F Y') }}{% endif %}.</p>
+    {% if downloads_url %}
+        <button class="large expand" href="{{ downloads_url }}">Download your files</button>
+        <p>You can download them from your account at any time.</p>
+    {% endif %}
+    {{ include('@SilverbackEcommerce/email/_lines.html.twig') }}
+    <button class="expand{% if downloads_url %} secondary{% endif %}" href="{{ order_url }}">View your order</button>
+    <p><a href="{{ receipt_url }}">View or print your receipt</a> (receipt number {{ receipt.number }}).</p>
+{% endblock %}

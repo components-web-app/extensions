@@ -1,0 +1,23 @@
+{% extends '@SilverbackEcommerce/email/layout.html.twig' %}
+
+{% set explanations = {
+    amount_mismatch: 'The payment gateway reported an amount that does not match the order, so the payment was not accepted. Check with the gateway what was taken.',
+    late_success_refunded: 'A payment succeeded for an order that could no longer be paid, so it was refunded automatically.',
+    late_success_not_refunded: 'A payment succeeded for an order that could no longer be paid, and the automatic refund failed. Refund it by hand.',
+    outcome_unknown_abandoned: 'A payment the gateway never answered about was abandoned. Check with the gateway whether the card was charged.',
+} %}
+
+{% block message %}
+    <h1>Payment alert for order {{ order.number }}</h1>
+    <p>{{ explanations[reason] ?? 'A payment needs checking.' }}</p>
+    <table role="presentation" style="border-collapse: collapse;">
+        <tr><td style="padding: 4px 16px 4px 0;">Reason</td><td>{{ reason }}</td></tr>
+        <tr><td style="padding: 4px 16px 4px 0;">Order</td><td>{{ order.number }} ({{ order.state }}), {{ order.total|ecommerce_money(order.currency) }}</td></tr>
+        <tr><td style="padding: 4px 16px 4px 0;">Customer</td><td>{{ order.email }}</td></tr>
+        <tr><td style="padding: 4px 16px 4px 0;">Payment</td><td>{{ payment.id }} ({{ payment.gateway }}, {{ payment.status }}), {{ payment.amount|ecommerce_money(payment.currency) }}</td></tr>
+        <tr><td style="padding: 4px 16px 4px 0;">Transaction</td><td>{{ payment.transactionId ?? 'none' }}</td></tr>
+        {% if payment.statusDetail %}<tr><td style="padding: 4px 16px 4px 0;">Detail</td><td>{{ payment.statusDetail }}</td></tr>{% endif %}
+    </table>
+{% endblock %}
+
+{% block footer %}{% endblock %}

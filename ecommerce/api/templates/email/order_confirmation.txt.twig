@@ -1,0 +1,16 @@
+Thank you for your order
+
+Order {{ receipt.number }}{% if receipt.paidAt %}, paid on {{ receipt.paidAt|date('j F Y') }}{% endif %}.
+
+{{ include('@SilverbackEcommerce/email/_lines.txt.twig') }}
+{% if downloads_url %}
+Download your files from your account at any time:
+{{ downloads_url }}
+
+{% endif %}
+View your order:
+{{ order_url }}
+
+View or print your receipt (receipt number {{ receipt.number }}):
+{{ receipt_url }}
+{{ include('@SilverbackEcommerce/email/_seller.txt.twig') }}

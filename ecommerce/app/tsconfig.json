@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "jsx": "preserve",
+    "paths": {
+      "#imports": ["./test/stubs/imports.ts"],
+      "#ecommerce-slots": ["./test/stubs/ecommerce-slots.ts"],
+      "#ecommerce-payment-methods": ["./test/stubs/ecommerce-payment-methods.ts"]
+    }
+  },
+  "include": ["src", "src/**/*.vue", "test", "vitest.config.ts"]
+}

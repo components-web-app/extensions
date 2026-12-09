@@ -1,0 +1,3 @@
+silverback_ecommerce:
+    resource: '@SilverbackEcommerceBundle/config/routes.php'
+    prefix: /_api/_ecommerce

@@ -1,0 +1,15 @@
+New order {{ receipt.number }}
+
+{{ receipt.billingAddress.firstName }} {{ receipt.billingAddress.lastName }} ({{ receipt.email }}) paid {{ receipt.total|ecommerce_money(receipt.currency) }}{% if receipt.paidAt %} on {{ receipt.paidAt|date('j F Y \\a\\t H:i e') }}{% endif %}.
+{% if receipt.payment and receipt.payment.cardType %}
+{% if receipt.payment.lastFourDigits %}Card: {{ receipt.payment.cardType }} ending {{ receipt.payment.lastFourDigits }}{% else %}Paid with: {{ receipt.payment.cardType }}{% endif %}
+
+{% endif %}
+Country: {{ receipt.billingAddress.country }}
+{% if notes %}
+
+Notes:
+{{ notes }}
+{% endif %}
+
+{{ include('@SilverbackEcommerce/email/_lines.txt.twig') }}

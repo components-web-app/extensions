@@ -1,0 +1,364 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { defineComponent, h } from 'vue'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import Sales from '../src/runtime/admin/sales.vue'
+import { cwa, resetNuxt, route } from './stubs/imports'
+import { adminStubs } from './stubs/cwa-admin'
+
+const ClientOnly = defineComponent({
+  name: 'ClientOnly',
+  setup() {
+    return () => h('div', { 'data-stub': 'client-only' })
+  },
+})
+
+const global = { stubs: { ...adminStubs, ClientOnly } }
+
+function row(extra: Record<string, unknown> = {}) {
+  return {
+    kind: 'sale',
+    sku: 'BEE-PDF',
+    title: 'The Beekeeping Handbook',
+    format: 'PDF',
+    bundleSku: null,
+    bundleTitle: null,
+    currency: 'GBP',
+    units: 1,
+    gross: 1299,
+    discount: 130,
+    net: 1169,
+    ...extra,
+  }
+}
+
+const totals = { netRevenue: 5097, orders: 3, units: 3, refunds: 799, refundCount: 1, averageOrderValue: 1965 }
+
+function summary(extra: Record<string, unknown> = {}) {
+  return {
+    from: '2026-06-01',
+    to: '2026-06-30',
+    interval: 'day',
+    currency: 'GBP',
+    totals,
+    previous: { from: '2026-05-01', to: '2026-05-31', totals: { netRevenue: 4550, orders: 4, units: 3, refunds: 0, refundCount: 0, averageOrderValue: 1138 } },
+    series: [
+      { period: '2026-06-01', netRevenue: 1299, refunds: 0 },
+      { period: '2026-06-02', netRevenue: -799, refunds: 799 },
+    ],
+    ...extra,
+  }
+}
+
+function serve(rows: Record<string, unknown>[], data: Record<string, unknown> = summary()) {
+  cwa.fetch.mockImplementation(({ path }: { path: string }) => ({
+    response: Promise.resolve({ _data: path.startsWith('/reports/sales/summary') ? data : { member: rows } }),
+  }))
+}
+
+function paths() {
+  return cwa.fetch.mock.calls.map(([request]) => request.path)
+}
+
+function lastPaths() {
+  return paths().slice(-2).sort()
+}
+
+function button(wrapper: ReturnType<typeof mount>, label: string) {
+  return wrapper.findAll('button').find(node => node.text() === label || node.attributes('aria-label') === label)
+}
+
+function field(wrapper: ReturnType<typeof mount>, name: string, label: string) {
+  return wrapper.findAllComponents({ name }).find(node => node.props('label') === label)!
+}
+
+function cells(wrapper: ReturnType<typeof mount>) {
+  return wrapper.findAll('tbody tr').map(tr => tr.findAll('td').map(td => td.text()))
+}
+
+function stats(wrapper: ReturnType<typeof mount>) {
+  return wrapper.findAll('[data-stat]').map(stat => [stat.get('[data-stat-label]').text(), stat.get('[data-stat-value]').text(), stat.find('[data-stat-change]').exists() ? stat.get('[data-stat-change]').text() : ''])
+}
+
+function bars(wrapper: ReturnType<typeof mount>, chart: string) {
+  return wrapper.get(`[data-chart="${chart}"]`).findAll('[data-bar]').map(bar => ({
+    label: bar.get('[data-bar-label]').text(),
+    value: bar.get('[data-bar-value]').text(),
+    segments: bar.findAll('[data-segment]').map(segment => [segment.attributes('data-series'), segment.attributes('data-shade'), (segment.element as HTMLElement).style.width]),
+  }))
+}
+
+async function showDetails(wrapper: ReturnType<typeof mount>) {
+  await button(wrapper, 'Show details')!.trigger('click')
+}
+
+describe('the sales admin page', () => {
+  beforeEach(() => {
+    resetNuxt()
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-07-15T12:00:00Z'))
+  })
+
+  afterEach(() => vi.useRealTimers())
+
+  it('shows last month, compared to the month before, by default', async () => {
+    serve([])
+    const wrapper = mount(Sales, { global })
+    await flushPromises()
+
+    expect(field(wrapper, 'CwaUiSegmented', 'Period').props('options')).toEqual([
+      { label: 'Month', value: 'month' },
+      { label: 'Quarter', value: 'quarter' },
+      { label: 'Year', value: 'year' },
+      { label: 'Custom', value: 'custom' },
+    ])
+    expect(field(wrapper, 'CwaUiSegmented', 'Period').props('modelValue')).toBe('month')
+    expect(field(wrapper, 'CwaUiToggle', 'Compare to previous period').props('modelValue')).toBe(true)
+    expect(wrapper.get('[data-period-label]').text()).toBe('June 2026')
+    expect(lastPaths()).toEqual(['/reports/sales/summary?month=2026-06&compare=previous', '/reports/sales?month=2026-06'])
+    expect(cwa.fetch).toHaveBeenCalledWith({ path: '/reports/sales?month=2026-06', noQuery: true })
+  })
+
+  it('reads the month from the address bar', async () => {
+    route.query = { month: '2026-03' }
+    serve([])
+    const wrapper = mount(Sales, { global })
+    await flushPromises()
+
+    expect(wrapper.get('[data-period-label]').text()).toBe('March 2026')
+    expect(lastPaths()).toEqual(['/reports/sales/summary?month=2026-03&compare=previous', '/reports/sales?month=2026-03'])
+  })
+
+  it('steps to the previous and next period, but not past the current one', async () => {
+    serve([])
+    const wrapper = mount(Sales, { global })
+    await flushPromises()
+
+    await button(wrapper, 'Previous period')!.trigger('click')
+    await flushPromises()
+    expect(route.query).toEqual({ month: '2026-05' })
+    expect(lastPaths()).toEqual(['/reports/sales/summary?month=2026-05&compare=previous', '/reports/sales?month=2026-05'])
+
+    await button(wrapper, 'Next period')!.trigger('click')
+    await button(wrapper, 'Next period')!.trigger('click')
+    await flushPromises()
+    expect(route.query).toEqual({ month: '2026-07' })
+    expect(button(wrapper, 'Next period')!.attributes('disabled')).toBeDefined()
+  })
+
+  it('switches to the quarter, year or custom days around the period shown, and keeps them in the address bar', async () => {
+    serve([])
+    const wrapper = mount(Sales, { global })
+    await flushPromises()
+
+    field(wrapper, 'CwaUiSegmented', 'Period').vm.$emit('update:modelValue', 'quarter')
+    await flushPromises()
+    expect(route.query).toEqual({ period: 'quarter', quarter: '2026-Q2' })
+    expect(wrapper.get('[data-period-label]').text()).toBe('Q2 2026')
+    expect(lastPaths()).toEqual(['/reports/sales/summary?from=2026-04-01&to=2026-06-30&compare=previous', '/reports/sales?from=2026-04-01&to=2026-06-30'])
+
+    await button(wrapper, 'Previous period')!.trigger('click')
+    await flushPromises()
+    expect(route.query).toEqual({ period: 'quarter', quarter: '2026-Q1' })
+
+    field(wrapper, 'CwaUiSegmented', 'Period').vm.$emit('update:modelValue', 'year')
+    await flushPromises()
+    expect(route.query).toEqual({ period: 'year', year: '2026' })
+    expect(lastPaths()).toEqual(['/reports/sales/summary?from=2026-01-01&to=2026-12-31&compare=previous', '/reports/sales?from=2026-01-01&to=2026-12-31'])
+
+    field(wrapper, 'CwaUiSegmented', 'Period').vm.$emit('update:modelValue', 'custom')
+    await flushPromises()
+    expect(route.query).toEqual({ period: 'custom', from: '2026-01-01', to: '2026-12-31' })
+    const picker = field(wrapper, 'CwaUiDayRangePicker', 'Days')
+    expect(picker.props('modelValue')).toEqual(['2026-01-01', '2026-12-31'])
+    picker.vm.$emit('update:modelValue', ['2026-03-01', '2026-03-16'])
+    await flushPromises()
+    expect(route.query).toEqual({ period: 'custom', from: '2026-03-01', to: '2026-03-16' })
+    expect(lastPaths()).toEqual(['/reports/sales/summary?from=2026-03-01&to=2026-03-16&compare=previous', '/reports/sales?from=2026-03-01&to=2026-03-16'])
+
+    await button(wrapper, 'Previous period')!.trigger('click')
+    await flushPromises()
+    expect(route.query).toEqual({ period: 'custom', from: '2026-02-13', to: '2026-02-28' })
+  })
+
+  it('shows each total with its change on the previous period', async () => {
+    serve([])
+    const wrapper = mount(Sales, { global })
+    await flushPromises()
+
+    expect(stats(wrapper)).toEqual([
+      ['Net revenue', '£50.97', '▲ 12%'],
+      ['Orders', '3', '▼ 25%'],
+      ['Units sold', '3', '0%'],
+      ['Refunds', '£7.99', ''],
+      ['Avg order', '£19.65', '▲ 73%'],
+    ])
+    expect(wrapper.get('[data-stat-change]').attributes('aria-label')).toBe('Up 12% on May 2026')
+  })
+
+  it('leaves out the changes when not comparing', async () => {
+    serve([], summary({ previous: null }))
+    const wrapper = mount(Sales, { global })
+    await flushPromises()
+
+    field(wrapper, 'CwaUiToggle', 'Compare to previous period').vm.$emit('update:modelValue', false)
+    await flushPromises()
+
+    expect(route.query).toEqual({ compare: 'off' })
+    expect(lastPaths()).toEqual(['/reports/sales/summary?month=2026-06', '/reports/sales?month=2026-06'])
+    expect(stats(wrapper).map(stat => stat[2])).toEqual(['', '', '', '', ''])
+  })
+
+  it('charts net revenue over the period with refunds below it', async () => {
+    serve([])
+    const wrapper = mount(Sales, { global })
+    await flushPromises()
+
+    const chart = wrapper.findAllComponents({ name: 'EcommerceChart' }).find(node => node.props('label') === 'Net revenue')!
+    expect(chart.props('type')).toBe('line')
+    expect(chart.props('data')).toEqual([
+      { label: '1 Jun', netRevenue: 1299, refunds: 0 },
+      { label: '2 Jun', netRevenue: -799, refunds: -799 },
+    ])
+    expect(chart.props('series')).toEqual([
+      { key: 'netRevenue', label: 'Net revenue' },
+      { key: 'refunds', label: 'Refunds', muted: true },
+    ])
+    expect((chart.props('format') as (value: number) => string)(-799)).toBe('-£7.99')
+  })
+
+  it('labels a monthly series by month', async () => {
+    route.query = { period: 'year', year: '2026' }
+    serve([], summary({ interval: 'month', series: [{ period: '2026-01', netRevenue: 100, refunds: 0 }] }))
+    const wrapper = mount(Sales, { global })
+    await flushPromises()
+
+    const chart = wrapper.findAllComponents({ name: 'EcommerceChart' }).find(node => node.props('label') === 'Net revenue')!
+    expect(chart.props('data')).toEqual([{ label: 'Jan 2026', netRevenue: 100, refunds: 0 }])
+  })
+
+  it('ranks the books by net, with their bundle sales as a lighter part of each bar, and shows each format\'s share', async () => {
+    serve([
+      row(),
+      row({ bundleSku: 'BUNDLE-PDF', bundleTitle: 'The Ultimate Beekeeping Bundle', discount: 101, net: 1198 }),
+      row({ sku: 'ABC-EPUB', title: 'ABC', format: 'EPUB', gross: 2499, discount: 0, net: 2499 }),
+      row({ sku: 'ABC-PDF', title: 'ABC', bundleSku: 'BUNDLE-PDF', bundleTitle: 'The Ultimate Beekeeping Bundle', gross: 2499, discount: 195, net: 2304 }),
+      row({ sku: 'CBC-PDF', title: 'CBC', bundleSku: 'BUNDLE-PDF', bundleTitle: 'The Ultimate Beekeeping Bundle', gross: 499, discount: 39, net: 460 }),
+    ])
+    const wrapper = mount(Sales, { global })
+    await flushPromises()
+
+    expect(bars(wrapper, 'By book')).toEqual([
+      { label: 'ABC', value: '£48.03', segments: [['own', 'full', '52.03%'], ['bundle', 'light', '47.97%']] },
+      { label: 'The Beekeeping Handbook', value: '£23.67', segments: [['own', 'full', '24.34%'], ['bundle', 'light', '24.94%']] },
+      { label: 'CBC', value: '£4.60', segments: [['bundle', 'light', '9.58%']] },
+    ])
+    expect(wrapper.get('[data-chart="By book"] [data-chart-key]').text()).toContain('In a bundle')
+    expect(bars(wrapper, 'By format')).toEqual([
+      { label: 'PDF', value: '£51.31 · 67%', segments: [['net', 'full', '100.00%']] },
+      { label: 'EPUB', value: '£24.99 · 33%', segments: [['net', 'full', '48.70%']] },
+    ])
+  })
+
+  it('counts refunds against their book and format', async () => {
+    serve([row({ net: 1299, discount: 0 }), row({ kind: 'refund', units: -1, gross: -1299, discount: 0, net: -1299 }), row({ sku: 'ABC-PDF', title: 'ABC', net: 500 })])
+    const wrapper = mount(Sales, { global })
+    await flushPromises()
+
+    expect(bars(wrapper, 'By book').map(bar => [bar.label, bar.value])).toEqual([['ABC', '£5.00'], ['The Beekeeping Handbook', '£0.00']])
+  })
+
+  it('keeps the rows in a collapsed table', async () => {
+    serve([
+      row(),
+      row({ bundleSku: 'BUNDLE-PDF', bundleTitle: 'The Ultimate Beekeeping Bundle', gross: 1299, discount: 101, net: 1198 }),
+      row({ kind: 'refund', units: -1, gross: -1299, discount: 0, net: -1299 }),
+    ])
+    const wrapper = mount(Sales, { global })
+    await flushPromises()
+
+    expect(wrapper.find('table').exists()).toBe(false)
+    await showDetails(wrapper)
+
+    expect(wrapper.findAll('thead th').map(th => th.text())).toEqual(['Book', 'Format', 'SKU', 'Sold', 'Type', 'Units', 'Gross', 'Discount', 'Net'])
+    expect(cells(wrapper)).toEqual([
+      ['The Beekeeping Handbook', 'PDF', 'BEE-PDF', 'On its own', 'Sale', '1', '£12.99', '£1.30', '£11.69'],
+      ['The Beekeeping Handbook', 'PDF', 'BEE-PDF', 'In The Ultimate Beekeeping Bundle', 'Sale', '1', '£12.99', '£1.01', '£11.98'],
+      ['The Beekeeping Handbook', 'PDF', 'BEE-PDF', 'On its own', 'Refund', '-1', '-£12.99', '£0.00', '-£12.99'],
+    ])
+    await button(wrapper, 'Hide details')!.trigger('click')
+    expect(wrapper.find('table').exists()).toBe(false)
+  })
+
+  it('says when a period has no sales', async () => {
+    serve([], summary({ totals: { netRevenue: 0, orders: 0, units: 0, refunds: 0, refundCount: 0, averageOrderValue: null }, previous: null, series: [] }))
+    const wrapper = mount(Sales, { global })
+    await flushPromises()
+
+    expect(wrapper.get('[data-chart="By book"]').text()).toContain('No sales in June 2026')
+    expect(stats(wrapper)[4]).toEqual(['Avg order', '—', ''])
+    await showDetails(wrapper)
+    expect(cells(wrapper)).toEqual([['No sales in June 2026']])
+  })
+
+  it('offers a retry when the sales fail to load', async () => {
+    cwa.fetch.mockImplementation(() => ({ response: Promise.reject(new Error('HTTP 500')) }))
+    const wrapper = mount(Sales, { global })
+    await flushPromises()
+
+    expect(wrapper.get('[data-stub="alert"]').text()).toContain('The sales couldn\'t be loaded.')
+    serve([row()])
+    await button(wrapper, 'Retry')!.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-stub="alert"]').exists()).toBe(false)
+    expect(stats(wrapper)[0]).toEqual(['Net revenue', '£50.97', '▲ 12%'])
+    await showDetails(wrapper)
+    expect(cells(wrapper)).toHaveLength(1)
+  })
+
+  it('downloads the period as CSV', async () => {
+    serve([row()])
+    cwa.cwaFetch.fetch.mockResolvedValue('kind,sku\nsale,BEE-PDF\n')
+    const createObjectURL = vi.fn((_blob: Blob) => 'blob:sales')
+    const revokeObjectURL = vi.fn()
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL }))
+    const downloads: string[][] = []
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      downloads.push([this.href, this.download])
+    })
+    const wrapper = mount(Sales, { global })
+    await flushPromises()
+
+    await button(wrapper, 'Download CSV')!.trigger('click')
+    await flushPromises()
+
+    expect(cwa.cwaFetch.fetch).toHaveBeenCalledWith('/reports/sales?month=2026-06', { headers: { accept: 'text/csv' }, responseType: 'text' })
+    expect(downloads).toEqual([['blob:sales', 'sales-2026-06.csv']])
+    const blob = createObjectURL.mock.calls[0]![0]
+    expect(blob.type).toBe('text/csv')
+    expect(await blob.text()).toBe('kind,sku\nsale,BEE-PDF\n')
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:sales')
+
+    field(wrapper, 'CwaUiSegmented', 'Period').vm.$emit('update:modelValue', 'quarter')
+    await flushPromises()
+    await button(wrapper, 'Download CSV')!.trigger('click')
+    await flushPromises()
+
+    expect(cwa.cwaFetch.fetch).toHaveBeenLastCalledWith('/reports/sales?from=2026-04-01&to=2026-06-30', { headers: { accept: 'text/csv' }, responseType: 'text' })
+    expect(downloads[1]).toEqual(['blob:sales', 'sales-2026-Q2.csv'])
+    click.mockRestore()
+    vi.unstubAllGlobals()
+  })
+
+  it('says when the CSV could not be downloaded', async () => {
+    serve([row()])
+    cwa.cwaFetch.fetch.mockRejectedValue(new Error('HTTP 500'))
+    const wrapper = mount(Sales, { global })
+    await flushPromises()
+
+    await button(wrapper, 'Download CSV')!.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('[data-stub="alert"]').text()).toContain('The CSV couldn\'t be downloaded.')
+  })
+})

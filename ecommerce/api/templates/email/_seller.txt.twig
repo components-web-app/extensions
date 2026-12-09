@@ -1,0 +1,11 @@
+{% if receipt.seller.name %}
+
+--
+{{ receipt.seller.name }}
+{% for line in receipt.seller.address %}
+{{ line }}
+{% endfor %}
+{% if receipt.seller.vatNumber %}
+VAT number: {{ receipt.seller.vatNumber }}
+{% endif %}
+{% endif %}

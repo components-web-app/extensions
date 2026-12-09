@@ -1,0 +1,35 @@
+{
+  "name": "@cwa/nuxt-ecommerce-opayo",
+  "version": "0.1.0-alpha.1",
+  "description": "Opayo Pi payments for @cwa/nuxt-ecommerce: the drop-in card form, PayPal, Apple Pay and Google Pay",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/module.ts"
+  },
+  "main": "./src/module.ts",
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@nuxt/kit": "^4.6.4",
+    "defu": "^6.1.4"
+  },
+  "peerDependencies": {
+    "@cwa/nuxt-ecommerce": "^0.1.0-alpha.1",
+    "nuxt": "^4.6.4",
+    "vue": "^3.5.0"
+  },
+  "devDependencies": {
+    "@cwa/nuxt-ecommerce": "workspace:*",
+    "@vitejs/plugin-vue": "^6.0.10",
+    "@vue/test-utils": "^2.5.1",
+    "happy-dom": "^21.0.4",
+    "ofetch": "^1.5.1",
+    "vitest": "^5.0.5"
+  }
+}

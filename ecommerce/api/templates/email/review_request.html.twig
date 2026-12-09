@@ -1,0 +1,17 @@
+{% extends '@SilverbackEcommerce/email/layout.html.twig' %}
+
+{% block message %}
+    <h1>How did you find your books?</h1>
+    <p>Thank you for your order {{ order_number }}. We would love to hear what you think of what you bought.</p>
+    {% for product in products %}
+        <div style="margin: 24px 0; text-align: center;">
+            {% if product.imageUrl %}
+                <img src="{{ product.imageUrl }}" alt="{{ product.title }}" width="160" style="display: block; margin: 0 auto 12px; max-width: 160px; height: auto;">
+            {% endif %}
+            <p style="margin: 0 0 12px; font-weight: bold;">{{ product.title }}</p>
+            {% if product.url %}
+                <a href="{{ product.url }}" style="display: inline-block; padding: 12px 24px; border-radius: 4px; background: #449ac0; color: #ffffff; font-weight: bold; text-decoration: none;">Write a review</a>
+            {% endif %}
+        </div>
+    {% endfor %}
+{% endblock %}

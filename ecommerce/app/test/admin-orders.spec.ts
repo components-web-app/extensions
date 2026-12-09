@@ -1,0 +1,287 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { beforeEach, describe, expect, it } from 'vitest'
+import Orders from '../src/runtime/admin/orders.vue'
+import Order from '../src/runtime/admin/order.vue'
+import { cwa, resetNuxt, route, router } from './stubs/imports'
+import { adminItem, adminStubs, CwaAdminList, listRows, showItem } from './stubs/cwa-admin'
+
+const global = { stubs: adminStubs }
+const orderIri = '/_api/orders/o1'
+
+function order(extra: Record<string, unknown> = {}) {
+  return {
+    '@id': orderIri,
+    '@type': 'Order',
+    'number': 'SHOP-000042',
+    'state': 'paid',
+    'email': 'ada@example.com',
+    'currency': 'GBP',
+    'subtotal': 3398,
+    'discount': 300,
+    'total': 3098,
+    'couponCode': 'SPRING',
+    'billingAddress': { firstName: 'Ada', lastName: 'Lovelace', address1: '12 St James\'s Square', address2: null, city: 'London', postalCode: 'SW1Y 4JU', country: 'GB', state: null },
+    'notes': 'Please send a VAT receipt.',
+    'lines': [
+      { sku: 'BEE-PDF', title: 'The Beekeeping Handbook', format: 'PDF', unitPrice: 1299, quantity: 1, subtotal: 1299, discount: 300, total: 999 },
+      { sku: 'ABC-PDF', title: 'Atlas of Coastal Birds', format: 'PDF', unitPrice: 2099, quantity: 1, subtotal: 2099, discount: 0, total: 2099 },
+    ],
+    'payments': [
+      { gateway: 'acme_pay', method: 'card', status: 'succeeded', amount: 3098, currency: 'GBP', transactionId: 'T-123', cardType: 'Visa', lastFourDigits: '0006', requestedAt: '2026-11-20T10:00:00+00:00', completedAt: '2026-11-20T10:01:00+00:00' },
+    ],
+    'createdAt': '2026-11-20T10:00:00+00:00',
+    'paidAt': '2026-11-20T10:01:00+00:00',
+    ...extra,
+  }
+}
+
+function texts(wrapper: ReturnType<typeof mount>, selector: string) {
+  return wrapper.findAll(selector).map(node => node.text())
+}
+
+function button(wrapper: ReturnType<typeof mount>, label: string) {
+  return wrapper.findAll('button').find(node => node.text() === label)
+}
+
+describe('the orders admin list', () => {
+  beforeEach(() => resetNuxt())
+
+  it('lists /orders with its sort options, search and columns', () => {
+    const wrapper = mount(Orders, { global })
+
+    const list = wrapper.findComponent(CwaAdminList)
+    expect(list.props()).toMatchObject({ title: 'Orders', fetchUrl: '/orders', noun: 'orders', searchLabel: 'Search by order number or email' })
+    expect(list.props('createNoun')).toBeUndefined()
+    expect(list.props('orderOptions')).toEqual([
+      { label: 'Newest first', value: { createdAt: 'desc' } },
+      { label: 'Oldest first', value: { createdAt: 'asc' } },
+      { label: 'Highest total', value: { total: 'desc' } },
+      { label: 'Lowest total', value: { total: 'asc' } },
+    ])
+    expect((list.props('columns') as { label: string }[]).map(column => column.label)).toEqual(['Order', 'Date', 'Customer', 'Total', 'State'])
+  })
+
+  it('shows each order\'s number, date, customer, total and state badge', () => {
+    listRows.value = [order(), order({ '@id': '/_api/orders/o2', 'number': 'SHOP-000043', 'state': 'awaiting_payment', 'billingAddress': undefined, 'email': 'bob@example.com' })]
+    const wrapper = mount(Orders, { global })
+
+    const [first, second] = wrapper.findAll('[data-stub="row"]')
+    expect(first!.find('strong').text()).toBe('SHOP-000042')
+    expect(texts(first!, '[data-stub="cell"]')).toEqual(['20/11/2026', expect.stringMatching(/Ada Lovelace.*ada@example\.com/), '£30.98', 'Paid'])
+    expect(first!.get('[data-stub="badge"]').attributes('data-tone')).toBe('success')
+    expect(texts(second!, '[data-stub="cell"]')[1]).toBe('bob@example.com')
+    expect(second!.get('[data-stub="badge"]').text()).toBe('Awaiting payment')
+    expect(second!.get('[data-stub="badge"]').attributes('data-tone')).toBe('warning')
+  })
+
+  it('filters by state through state[] in the query', async () => {
+    const wrapper = mount(Orders, { global })
+
+    const states = wrapper.findComponent({ name: 'CwaUiMultiSelect' })
+    expect(states.props('options')).toEqual([
+      { label: 'Awaiting payment', value: 'awaiting_payment' },
+      { label: 'Paid', value: 'paid' },
+      { label: 'Cancelled', value: 'cancelled' },
+      { label: 'Refunded', value: 'refunded' },
+    ])
+    states.vm.$emit('update:modelValue', ['paid', 'refunded'])
+    await flushPromises()
+
+    expect(route.query['state[]']).toEqual(['paid', 'refunded'])
+  })
+
+  it('filters by a date range through createdAt[after] and createdAt[before], inclusive of the last day', async () => {
+    route.query = { 'createdAt[after]': '2026-11-01', 'createdAt[before]': '2026-11-30T23:59:59', 'search': 'ada' }
+    const wrapper = mount(Orders, { global })
+
+    const dates = wrapper.findComponent({ name: 'CwaUiDayRangePicker' })
+    expect(dates.props('modelValue')).toEqual(['2026-11-01', '2026-11-30'])
+
+    dates.vm.$emit('update:modelValue', ['2026-10-01', '2026-10-31'])
+    await flushPromises()
+    expect(router.replace).toHaveBeenLastCalledWith({ query: { 'search': 'ada', 'createdAt[after]': '2026-10-01', 'createdAt[before]': '2026-10-31T23:59:59' } })
+
+    dates.vm.$emit('update:modelValue', null)
+    await flushPromises()
+    expect(route.query).toEqual({ search: 'ada' })
+  })
+})
+
+describe('the order dialog', () => {
+  beforeEach(() => {
+    resetNuxt()
+    route.params = { iri: orderIri }
+  })
+
+  function mountOrder(data: Record<string, unknown> = order(), downloads: unknown[] = []) {
+    cwa.fetch.mockImplementation(({ path }: { path: string }) => ({ response: Promise.resolve({ _data: path === `${orderIri}/downloads` ? { member: downloads, totalItems: downloads.length } : {} }) }))
+    showItem(data)
+    return mount(Order, { global })
+  }
+
+  it('reads the order as an Order from /orders', () => {
+    mountOrder()
+
+    expect(adminItem.ops).toMatchObject({ createEndpoint: '/orders', resourceType: 'Order' })
+  })
+
+  it('shows the order\'s summary, lines, totals, billing address and notes', async () => {
+    const wrapper = mountOrder()
+    await flushPromises()
+
+    expect(wrapper.get('h2').text()).toBe('Order SHOP-000042')
+    const details = wrapper.get('[data-tab="details"]')
+    expect(details.text()).toContain('Paid')
+    expect(details.text()).toContain('ada@example.com')
+    expect(details.text()).toContain('SPRING')
+    const lines = details.get('table[data-table="Order lines"]')
+    expect(texts(lines, 'th')).toEqual(['Item', 'SKU', 'Price', 'Qty', 'Discount', 'Total'])
+    expect(texts(lines, 'tbody tr')[0]).toMatch(/The Beekeeping Handbook \(PDF\).*BEE-PDF.*£12\.99.*1.*£3\.00.*£9\.99/)
+    expect(details.get('[data-section="Totals"]').text()).toMatch(/Subtotal.*£33\.98.*Discount.*£3\.00.*Total.*£30\.98/)
+    expect(details.get('[data-section="Billing address"]').text()).toMatch(/Ada Lovelace.*12 St James's Square.*London.*SW1Y 4JU.*GB/)
+    expect(details.get('[data-section="Notes"]').text()).toContain('Please send a VAT receipt.')
+  })
+
+  it('leaves out the notes when there are none', async () => {
+    const wrapper = mountOrder(order({ notes: null }))
+    await flushPromises()
+
+    expect(wrapper.find('[data-section="Notes"]').exists()).toBe(false)
+  })
+
+  it('lists the payments with their gateway, method, status, amount and reference', async () => {
+    const wrapper = mountOrder()
+    await flushPromises()
+
+    const payments = wrapper.get('[data-tab="payments"] table[data-table="Payments"]')
+    expect(texts(payments, 'th')).toEqual(['Date', 'Gateway', 'Method', 'Status', 'Amount', 'Reference', 'Gateway message'])
+    expect(texts(payments, 'tbody tr')[0]).toMatch(/acme_pay.*Card \(Visa ending 0006\).*Succeeded.*£30\.98.*T-123/)
+  })
+
+  it('shows why the gateway refused a payment', async () => {
+    const wrapper = mountOrder(order({ payments: [{ gateway: 'acme', method: 'paypal', status: 'failed', amount: 3098, currency: 'GBP', gatewayMessage: 'HTTP 500, 1030: Vendor not enrolled with this wallet type' }] }))
+    await flushPromises()
+
+    expect(wrapper.get('table[data-table="Payments"]').text()).toContain('1030: Vendor not enrolled with this wallet type')
+  })
+
+  it('lists the order\'s downloads from /orders/{id}/downloads', async () => {
+    const wrapper = mountOrder(order(), [
+      { '@id': '/_api/downloads/d1', 'title': 'The Beekeeping Handbook', 'format': 'PDF', 'sku': 'BEE-PDF', 'grantedAt': '2026-11-20T10:01:00+00:00', 'downloadCount': 3, 'lastDownloadedAt': '2026-11-21T09:00:00+00:00', 'revokedAt': null },
+      { '@id': '/_api/downloads/d2', 'title': 'Atlas of Coastal Birds', 'format': 'PDF', 'sku': 'ABC-PDF', 'grantedAt': '2026-11-20T10:01:00+00:00', 'downloadCount': 0, 'lastDownloadedAt': null, 'revokedAt': '2026-11-22T09:00:00+00:00' },
+    ])
+    await flushPromises()
+
+    expect(cwa.fetch).toHaveBeenCalledWith({ path: `${orderIri}/downloads`, noQuery: true })
+    const downloads = wrapper.get('[data-tab="downloads"] table[data-table="Downloads"]')
+    expect(texts(downloads, 'th')).toEqual(['Item', 'SKU', 'Granted', 'Downloads', 'Last downloaded', 'Revoked'])
+    const [first, second] = texts(downloads, 'tbody tr')
+    expect(first).toMatch(/The Beekeeping Handbook \(PDF\).*BEE-PDF.*20\/11\/2026.*3.*21\/11\/2026/)
+    expect(second).toMatch(/0.*—.*22\/11\/2026/)
+  })
+
+  it('resends the confirmation email and regrants the downloads of a paid order, then reloads its downloads', async () => {
+    const wrapper = mountOrder()
+    await flushPromises()
+
+    await button(wrapper, 'Resend confirmation email')!.trigger('click')
+    expect(adminItem.runAction).toHaveBeenLastCalledWith({ endpoint: `${orderIri}/confirmation-email`, success: 'Confirmation email sent' })
+
+    const loads = cwa.fetch.mock.calls.length
+    await button(wrapper, 'Regrant downloads')!.trigger('click')
+    await flushPromises()
+    expect(adminItem.runAction).toHaveBeenLastCalledWith({ endpoint: `${orderIri}/downloads/regrant`, success: 'Missing downloads granted' })
+    expect(cwa.fetch.mock.calls.length).toBeGreaterThan(loads)
+  })
+
+  function lineFields(wrapper: ReturnType<typeof mount>, position: number) {
+    const line = wrapper.get(`[data-refund-line="${position}"]`)
+    return { toggle: line.findComponent({ name: 'CwaUiToggle' }), amount: () => line.findComponent({ name: 'CwaUiInput' }) }
+  }
+
+  function field(wrapper: ReturnType<typeof mount>, name: string, label: string) {
+    return wrapper.findAllComponents({ name }).find(node => node.props('label') === label)!
+  }
+
+  it('refunds part of one product with a reason and a private note, keeping the downloads', async () => {
+    const wrapper = mountOrder()
+    await flushPromises()
+    expect(button(wrapper, 'Refund')!.attributes('disabled')).toBeDefined()
+
+    const line = lineFields(wrapper, 0)
+    await line.toggle.vm.$emit('update:modelValue', true)
+    await flushPromises()
+    expect(line.amount().props('modelValue')).toBe('9.99')
+    expect(field(wrapper, 'CwaUiToggle', 'Remove downloads').props('modelValue')).toBe(true)
+    line.amount().vm.$emit('update:modelValue', '5')
+    field(wrapper, 'CwaUiInput', 'Reason').vm.$emit('update:modelValue', 'Goodwill gesture')
+    field(wrapper, 'CwaUiTextarea', 'Private note').vm.$emit('update:modelValue', 'Rang on Monday')
+    await flushPromises()
+    expect(field(wrapper, 'CwaUiToggle', 'Remove downloads').props('modelValue')).toBe(false)
+    await button(wrapper, 'Refund £5.00')!.trigger('click')
+
+    expect(adminItem.runAction).toHaveBeenLastCalledWith({
+      endpoint: `${orderIri}/refund`,
+      body: { lines: [{ position: 0, amount: 500 }], reason: 'Goodwill gesture', note: 'Rang on Monday', removeDownloads: false, refundedTotal: 0 },
+      confirm: expect.objectContaining({ title: 'Refund £5.00 of order SHOP-000042?', go: 'Refund £5.00', keep: 'Don\'t refund', tone: 'danger' }),
+      success: '£5.00 refunded',
+    })
+  })
+
+  it('refunds every product in full, removing the downloads', async () => {
+    const wrapper = mountOrder()
+    await flushPromises()
+
+    lineFields(wrapper, 0).toggle.vm.$emit('update:modelValue', true)
+    lineFields(wrapper, 1).toggle.vm.$emit('update:modelValue', true)
+    await flushPromises()
+    await button(wrapper, 'Refund £30.98')!.trigger('click')
+
+    expect(adminItem.runAction).toHaveBeenLastCalledWith(expect.objectContaining({ body: { lines: [{ position: 0, amount: 999 }, { position: 1, amount: 2099 }], reason: null, note: null, removeDownloads: true, refundedTotal: 0 } }))
+  })
+
+  it.each(['', '0', '-1', 'abc', '10.00'])('won\'t refund "%s" when £9.99 is left', async (value) => {
+    const wrapper = mountOrder()
+    await flushPromises()
+
+    const line = lineFields(wrapper, 0)
+    line.toggle.vm.$emit('update:modelValue', true)
+    await flushPromises()
+    line.amount().vm.$emit('update:modelValue', value)
+    await flushPromises()
+
+    expect(wrapper.get('[data-refund-problem], [data-stub="alert"]').text()).toContain('Enter an amount up to £9.99')
+    expect(button(wrapper, 'Refund')!.attributes('disabled')).toBeDefined()
+  })
+
+  it('shows a partly refunded order\'s refunds and only what is left', async () => {
+    const [first, second] = order().lines
+    const wrapper = mountOrder(order({
+      refundedTotal: 1499,
+      lines: [{ ...first, position: 0, refundedAmount: 999 }, { ...second, position: 1, refundedAmount: 500 }],
+      refunds: [{ number: 1, amount: 1499, reason: 'Bought twice', note: 'Rang on Monday', refundedAt: '2026-11-22T09:00:00+00:00', lines: [{ title: 'The Beekeeping Handbook', format: 'PDF', amount: 999 }, { title: 'Atlas of Coastal Birds', format: 'PDF', amount: 500 }] }],
+    }))
+    await flushPromises()
+
+    expect(wrapper.get('[data-section="Order"]').text()).toContain('Partly refunded')
+    expect(texts(wrapper, 'table[data-table="Refunds"] tbody tr')[0]).toMatch(/SHOP-000042-R1.*22\/11\/2026.*£14\.99.*Bought twice.*Rang on Monday/)
+    expect(wrapper.find('[data-refund-line="0"]').exists()).toBe(false)
+    expect(wrapper.get('[data-refund-line="1"]').text()).toContain('£15.99 left of £20.99')
+  })
+
+  it('offers no actions for an order that is not paid', async () => {
+    const wrapper = mountOrder(order({ state: 'refunded' }))
+    await flushPromises()
+
+    expect(button(wrapper, 'Resend confirmation email')).toBeUndefined()
+    expect(button(wrapper, 'Regrant downloads')).toBeUndefined()
+    expect(button(wrapper, 'Refund')).toBeUndefined()
+  })
+
+  it('shows the IRI on the Info tab', async () => {
+    const wrapper = mountOrder()
+    await flushPromises()
+
+    expect(wrapper.get('[data-tab="info"] [data-stub="resource-id"]').text()).toBe(orderIri)
+  })
+})

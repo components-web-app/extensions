@@ -1,0 +1,58 @@
+<?php
+
+/*
+ * This file is part of the Silverback E-commerce Opayo Bundle Project
+ *
+ * (c) Daniel West <daniel@silverback.is>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace Silverback\EcommerceOpayoBundle\Tests\Functional\Payment;
+
+use Silverback\EcommerceOpayoBundle\Tests\Functional\FunctionalTestCase;
+
+class ApplePayDomainAssociationTest extends FunctionalTestCase
+{
+    use OpayoWalletTrait;
+
+    private const string PATH = '/apple-pay/domain-association';
+
+    public function testItServesTheEnabledApplePayMethodsFileAsPlainText(): void
+    {
+        $client = static::createClient();
+        self::createApplePayMethod($client, ['applePayDomainAssociation' => self::DOMAIN_ASSOCIATION]);
+
+        $response = $client->request('GET', self::PATH);
+
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame(self::DOMAIN_ASSOCIATION, $response->getContent());
+        self::assertSame('text/plain; charset=UTF-8', $response->getHeaders()['content-type'][0]);
+        self::assertSame('max-age=300, public, s-maxage=300', $response->getHeaders()['cache-control'][0]);
+        self::assertArrayNotHasKey('location', $response->getHeaders());
+    }
+
+    public function testItIsNotFoundWithoutAnEnabledApplePayMethod(): void
+    {
+        $client = static::createClient();
+
+        $client->request('GET', self::PATH);
+        self::assertResponseStatusCodeSame(404);
+
+        self::createApplePayMethod($client, ['applePayDomainAssociation' => self::DOMAIN_ASSOCIATION], ['enabled' => false]);
+        $client->request('GET', self::PATH);
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testItIsNotFoundWhenTheApplePayMethodHasNoFile(): void
+    {
+        $client = static::createClient();
+        self::createApplePayMethod($client);
+
+        $response = $client->request('GET', self::PATH);
+
+        self::assertResponseStatusCodeSame(404);
+        self::assertStringNotContainsString('testvendor', $response->getContent(false));
+    }
+}

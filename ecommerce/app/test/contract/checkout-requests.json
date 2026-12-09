@@ -1,0 +1,28 @@
+{
+  "paymentMethods": { "method": "GET", "path": "/payment_methods" },
+  "preparePayment": {
+    "method": "POST",
+    "path": "/orders/00000000-0000-4000-8000-000000000001/payments/prepare",
+    "body": { "method": "card" }
+  },
+  "startPayment": {
+    "method": "POST",
+    "path": "/orders/00000000-0000-4000-8000-000000000001/payments",
+    "body": {
+      "method": "card",
+      "payload": { "merchantSessionKey": "msk-1", "cardIdentifier": "card-1" },
+      "browser": {
+        "javascriptEnabled": true,
+        "javaEnabled": false,
+        "language": "en-GB",
+        "colorDepth": 24,
+        "screenHeight": 900,
+        "screenWidth": 1440,
+        "timezoneOffset": 0,
+        "userAgent": "Mozilla/5.0"
+      },
+      "immediateAccessConsent": true,
+      "termsAccepted": true
+    }
+  }
+}

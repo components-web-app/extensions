@@ -1,0 +1,14 @@
+.DS_Store
+.idea/
+node_modules/
+.nuxt/
+.output/
+coverage/
+*/api/vendor/
+*/api/composer.lock
+*/api/var/
+*/api/.phpunit.cache/
+*/api/.phpunit.result.cache
+*/api/tests/Functional/app/var/
+.env
+.env.*

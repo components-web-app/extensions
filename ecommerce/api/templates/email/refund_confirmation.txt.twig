@@ -1,0 +1,24 @@
+Your refund
+
+We have refunded {{ refund.amount|ecommerce_money(receipt.currency) }} for order {{ receipt.number }} to your original payment method. It can take a few days to reach your account.
+
+{% if refund.reason %}
+Reason: {{ refund.reason }}
+
+{% endif %}
+{% for line in refund.lines %}
+- {{ line.title }} ({{ line.format }}){% if line.quantity > 1 %} × {{ line.quantity }}{% endif %}: {{ line.amount|ecommerce_money(receipt.currency) }}
+
+{% endfor %}
+Total refunded: {{ refund.amount|ecommerce_money(receipt.currency) }}
+{% if receipt.vatWording %}
+{{ receipt.vatWording }}
+{% endif %}
+
+{% if downloads_revoked %}
+{{ whole_order ? 'The files from this order' : 'The files for these products' }} can no longer be downloaded.
+
+{% endif %}
+View your receipts:
+{{ receipt_url }}
+{{ include('@SilverbackEcommerce/email/_seller.txt.twig') }}

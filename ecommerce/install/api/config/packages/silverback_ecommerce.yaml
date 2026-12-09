@@ -1,0 +1,8 @@
+# Settings: https://github.com/components-web-app/extensions/tree/main/ecommerce/api#requirements
+# Environment: ECOMMERCE_APP_ORIGIN (the front end's origin, such as https://example.com) and, once a payment method
+# has a secret, ECOMMERCE_SECRETS_KEY (php -r "echo base64_encode(random_bytes(32));"). Never put keys in this file.
+silverback_ecommerce:
+    currency: GBP
+    customer_class: App\Entity\User          # implements Silverback\EcommerceBundle\Model\CustomerInterface
+    product_class: App\Entity\ProductPageData # your page data class, extending Silverback\EcommerceBundle\Entity\AbstractProduct
+    order_number_prefix: SHOP-

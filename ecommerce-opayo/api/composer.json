@@ -1,0 +1,60 @@
+{
+    "name": "components-web-app/ecommerce-opayo-bundle",
+    "type": "symfony-bundle",
+    "description": "Opayo Pi payments for the Components Web App e-commerce bundle: cards, PayPal, Apple Pay and Google Pay",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Daniel West",
+            "email": "daniel@silverback.is",
+            "homepage": "https://silverback.is"
+        }
+    ],
+    "require": {
+        "php": ">=8.5",
+        "components-web-app/ecommerce-bundle": "^0.1.0-alpha.1",
+        "doctrine/orm": "^3.3",
+        "psr/log": "^3.0",
+        "ramsey/uuid": "^4.7",
+        "symfony/framework-bundle": "^8.1",
+        "symfony/http-client": "^8.1"
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../../ecommerce/api",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "components-web-app/ecommerce-bundle": "0.1.0-alpha.1"
+                }
+            }
+        }
+    ],
+    "autoload": {
+        "psr-4": {
+            "Silverback\\EcommerceOpayoBundle\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Silverback\\EcommerceOpayoBundle\\Tests\\": "tests/"
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true,
+    "require-dev": {
+        "dama/doctrine-test-bundle": "^8.6",
+        "league/flysystem-bundle": "^3.7",
+        "league/flysystem-memory": "^3.29",
+        "phpunit/phpunit": "^13.3",
+        "symfony/browser-kit": "^8.1",
+        "symfony/phpunit-bridge": "^8.1"
+    },
+    "scripts": {
+        "test": "phpunit"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

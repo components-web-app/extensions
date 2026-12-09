@@ -1,0 +1,13 @@
+{% for line in receipt.lines %}
+- {{ line.title }} ({{ line.format }}){% if line.quantity > 1 %} × {{ line.quantity }}{% endif %}: {{ line.total|ecommerce_money(receipt.currency) }}{% if line.discount > 0 %} (was {{ line.subtotal|ecommerce_money(receipt.currency) }}){% endif %}
+
+{% endfor %}
+
+Subtotal: {{ receipt.subtotal|ecommerce_money(receipt.currency) }}
+{% if receipt.discount > 0 %}
+Discount{% if receipt.couponCode %} ({{ receipt.couponCode }}){% endif %}: -{{ receipt.discount|ecommerce_money(receipt.currency) }}
+{% endif %}
+Total: {{ receipt.total|ecommerce_money(receipt.currency) }}
+{% if receipt.vatWording %}
+{{ receipt.vatWording }}
+{% endif %}

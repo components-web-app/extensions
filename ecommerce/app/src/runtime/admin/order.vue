@@ -1,0 +1,385 @@
+<template>
+  <CwaUiDialog
+    v-if="localResourceData || isLoading || loadFailed"
+    placement="right"
+    :title="title"
+    :tabs="tabs"
+    :loading="isLoading"
+    :load-failed="loadFailed"
+    noun="order"
+    @close="$emit('close')"
+    @retry="loadResource()"
+  >
+    <template #details>
+      <CwaUiFormSection title="Order">
+        <CwaUiDetailList :items="summary" />
+      </CwaUiFormSection>
+      <CwaUiFormSection title="Lines">
+        <CwaUiDataTable
+          label="Order lines"
+          :columns="lineColumns"
+          :rows="lines"
+        />
+      </CwaUiFormSection>
+      <CwaUiFormSection title="Totals">
+        <CwaUiDetailList :items="totals" />
+      </CwaUiFormSection>
+      <CwaUiFormSection title="Billing address">
+        <CwaUiDetailList :items="address" />
+      </CwaUiFormSection>
+      <CwaUiFormSection
+        v-if="order?.notes"
+        title="Notes"
+      >
+        <p class="cwa:m-0 cwa:whitespace-pre-line cwa:text-control cwa:text-fg-secondary">
+          {{ order.notes }}
+        </p>
+      </CwaUiFormSection>
+      <CwaUiFormSection
+        v-if="paid"
+        title="Actions"
+      >
+        <div class="cwa:flex cwa:flex-wrap cwa:gap-2">
+          <CwaUiButton
+            label="Resend confirmation email"
+            :loading="actionRunning"
+            @click="resendConfirmation"
+          />
+          <CwaUiButton
+            label="Regrant downloads"
+            :loading="actionRunning"
+            @click="regrantDownloads"
+          />
+        </div>
+      </CwaUiFormSection>
+      <CwaUiFormSection
+        v-if="refunds.length"
+        title="Refunds"
+      >
+        <CwaUiDataTable
+          label="Refunds"
+          :columns="refundColumns"
+          :rows="refunds"
+        />
+      </CwaUiFormSection>
+      <OrderRefund
+        v-if="paid && order"
+        :order-lines="refundableLines"
+        :refunded-total="order.refundedTotal ?? 0"
+        :currency="order.currency ?? 'GBP'"
+        :locale="locale"
+        :running="actionRunning"
+        @refund="refund"
+      />
+    </template>
+    <template #payments>
+      <CwaUiFormSection>
+        <CwaUiDataTable
+          label="Payments"
+          :columns="paymentColumns"
+          :rows="payments"
+          empty="No payments"
+        />
+      </CwaUiFormSection>
+    </template>
+    <template #downloads>
+      <CwaUiFormSection>
+        <CwaUiAlert
+          v-if="downloadsFailed"
+          tone="danger"
+          title="The downloads couldn't be loaded."
+        >
+          <template #actions>
+            <CwaUiButton
+              label="Retry"
+              @click="loadDownloads"
+            />
+          </template>
+        </CwaUiAlert>
+        <CwaUiDataTable
+          v-else
+          label="Downloads"
+          :columns="downloadColumns"
+          :rows="downloads"
+          empty="No downloads"
+        />
+      </CwaUiFormSection>
+    </template>
+    <template #info>
+      <CwaUiFormSection>
+        <CwaAdminResourceId :iri="order?.['@id']" />
+      </CwaUiFormSection>
+    </template>
+  </CwaUiDialog>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { useCwa, useCwaAdminItem } from '#imports'
+import { useEcommerceConfig } from '../composables/useEcommerceConfig'
+import type { BillingAddress } from '../checkout/types'
+import { cardDescription } from '../utils/order'
+import { displayState, fullName, money, orderStateLabel, shortDate, words } from './format'
+import OrderRefund from './order-refund.vue'
+import type { RefundRequest } from './order-refund.vue'
+
+interface AdminOrderLine {
+  sku: string
+  title: string
+  format: string
+  unitPrice: number
+  quantity: number
+  discount: number
+  total: number
+  position?: number
+  refundedAmount?: number
+}
+
+interface AdminRefund {
+  number: number
+  amount: number
+  reason?: string | null
+  note?: string | null
+  refundedAt: string
+  lines: { title: string, format: string, amount: number }[]
+}
+
+interface AdminPayment {
+  gateway?: string
+  method?: string
+  status?: string
+  amount?: number
+  currency?: string
+  transactionId?: string | null
+  gatewayMessage?: string | null
+  cardType?: string | null
+  lastFourDigits?: string | null
+  requestedAt?: string
+}
+
+interface AdminOrder {
+  '@id'?: string
+  'number'?: string
+  'state'?: string
+  'email'?: string | null
+  'currency'?: string
+  'subtotal'?: number
+  'discount'?: number
+  'total'?: number
+  'couponCode'?: string | null
+  'billingAddress'?: Partial<BillingAddress>
+  'notes'?: string | null
+  'lines'?: AdminOrderLine[]
+  'payments'?: AdminPayment[]
+  'refunds'?: AdminRefund[]
+  'refundedTotal'?: number
+  'createdAt'?: string
+  'paidAt'?: string | null
+  'cancelledAt'?: string | null
+  'refundedAt'?: string | null
+}
+
+interface AdminDownload {
+  title: string
+  format: string
+  sku: string
+  grantedAt: string
+  downloadCount: number
+  lastDownloadedAt?: string | null
+  revokedAt?: string | null
+}
+
+const emit = defineEmits<{ close: [], reload: [] }>()
+
+const $cwa = useCwa()
+const { locale } = useEcommerceConfig()
+
+const { localResourceData, isLoading, loadFailed, loadResource, runAction, actionRunning } = useCwaAdminItem({
+  createEndpoint: '/orders',
+  emit,
+  resourceType: 'Order',
+  defaultResource: () => ({}),
+})
+
+const order = computed(() => localResourceData.value as AdminOrder | undefined)
+const paid = computed(() => order.value?.state === 'paid')
+const title = computed(() => order.value?.number ? `Order ${order.value.number}` : 'Order')
+const amount = (minor: unknown) => money(minor, order.value?.currency, locale)
+const date = (value: unknown) => shortDate(value, locale)
+
+const tabs = [
+  { key: 'details', label: 'Details' },
+  { key: 'payments', label: 'Payments' },
+  { key: 'downloads', label: 'Downloads' },
+  { key: 'info', label: 'Info' },
+]
+
+const summary = computed(() => [
+  { label: 'State', value: order.value?.state ? orderStateLabel(displayState(order.value)) : undefined },
+  { label: 'Email', value: order.value?.email },
+  { label: 'Placed', value: date(order.value?.createdAt) },
+  { label: 'Paid', value: date(order.value?.paidAt) },
+  ...(order.value?.cancelledAt ? [{ label: 'Cancelled', value: date(order.value.cancelledAt) }] : []),
+  ...(order.value?.refundedAt ? [{ label: 'Refunded', value: date(order.value.refundedAt) }] : []),
+  { label: 'Coupon', value: order.value?.couponCode },
+])
+
+const lineColumns = [
+  { key: 'item', label: 'Item' },
+  { key: 'sku', label: 'SKU' },
+  { key: 'price', label: 'Price', align: 'end' as const },
+  { key: 'quantity', label: 'Qty', align: 'end' as const },
+  { key: 'discount', label: 'Discount', align: 'end' as const },
+  { key: 'total', label: 'Total', align: 'end' as const },
+]
+
+const lines = computed(() => (order.value?.lines ?? []).map(line => ({
+  item: `${line.title} (${line.format})`,
+  sku: line.sku,
+  price: amount(line.unitPrice),
+  quantity: line.quantity,
+  discount: line.discount ? amount(line.discount) : undefined,
+  total: amount(line.total),
+})))
+
+const totals = computed(() => [
+  { label: 'Subtotal', value: amount(order.value?.subtotal) },
+  { label: 'Discount', value: amount(order.value?.discount) },
+  { label: 'Total', value: amount(order.value?.total) },
+  ...(order.value?.refundedTotal ? [{ label: 'Refunded', value: amount(order.value.refundedTotal) }] : []),
+])
+
+const address = computed(() => {
+  const billing = order.value?.billingAddress
+  return [
+    { label: 'Name', value: fullName(billing) },
+    { label: 'Address', value: [billing?.address1, billing?.address2].filter(Boolean).join(', ') },
+    { label: 'Town or city', value: billing?.city },
+    { label: 'County or state', value: billing?.state },
+    { label: 'Postcode', value: billing?.postalCode },
+    { label: 'Country', value: billing?.country },
+  ]
+})
+
+const paymentColumns = [
+  { key: 'date', label: 'Date' },
+  { key: 'gateway', label: 'Gateway' },
+  { key: 'method', label: 'Method' },
+  { key: 'status', label: 'Status' },
+  { key: 'amount', label: 'Amount', align: 'end' as const },
+  { key: 'reference', label: 'Reference' },
+  { key: 'message', label: 'Gateway message' },
+]
+
+const payments = computed(() => (order.value?.payments ?? []).map((payment) => {
+  const card = cardDescription(payment)
+  return {
+    date: date(payment.requestedAt),
+    gateway: payment.gateway,
+    method: [words(payment.method), card ? `(${card})` : undefined].filter(Boolean).join(' '),
+    status: words(payment.status),
+    amount: money(payment.amount, payment.currency ?? order.value?.currency, locale),
+    reference: payment.transactionId,
+    message: payment.gatewayMessage,
+  }
+}))
+
+const downloadColumns = [
+  { key: 'item', label: 'Item' },
+  { key: 'sku', label: 'SKU' },
+  { key: 'granted', label: 'Granted' },
+  { key: 'count', label: 'Downloads', align: 'end' as const },
+  { key: 'last', label: 'Last downloaded' },
+  { key: 'revoked', label: 'Revoked' },
+]
+
+const downloadRows = ref<AdminDownload[]>([])
+const downloadsFailed = ref(false)
+
+const downloads = computed(() => downloadRows.value.map(download => ({
+  item: `${download.title} (${download.format})`,
+  sku: download.sku,
+  granted: date(download.grantedAt),
+  count: download.downloadCount,
+  last: date(download.lastDownloadedAt),
+  revoked: date(download.revokedAt),
+})))
+
+async function loadDownloads() {
+  const iri = order.value?.['@id']
+  if (!iri) {
+    return
+  }
+  try {
+    const { response } = $cwa.fetch({ path: `${iri}/downloads`, noQuery: true })
+    const { _data: data } = await response
+    downloadRows.value = (data as { member?: AdminDownload[] } | undefined)?.member ?? []
+    downloadsFailed.value = false
+  }
+  catch {
+    downloadsFailed.value = true
+  }
+}
+
+watch(() => order.value?.['@id'], loadDownloads, { immediate: true })
+
+function resendConfirmation() {
+  const iri = order.value?.['@id']
+  return iri && runAction({ endpoint: `${iri}/confirmation-email`, success: 'Confirmation email sent' })
+}
+
+async function regrantDownloads() {
+  const iri = order.value?.['@id']
+  if (iri && await runAction({ endpoint: `${iri}/downloads/regrant`, success: 'Missing downloads granted' })) {
+    await loadDownloads()
+  }
+}
+
+const refundColumns = [
+  { key: 'receipt', label: 'Receipt' },
+  { key: 'date', label: 'Date' },
+  { key: 'items', label: 'Products' },
+  { key: 'amount', label: 'Amount', align: 'end' as const },
+  { key: 'reason', label: 'Reason' },
+  { key: 'note', label: 'Private note' },
+]
+
+const refunds = computed(() => (order.value?.refunds ?? []).map(item => ({
+  receipt: `${order.value?.number}-R${item.number}`,
+  date: date(item.refundedAt),
+  items: item.lines.map(line => `${line.title} (${line.format}) ${amount(line.amount)}`).join(', '),
+  amount: amount(item.amount),
+  reason: item.reason,
+  note: item.note,
+})))
+
+const refundableLines = computed(() => (order.value?.lines ?? []).map((line, index) => ({
+  position: line.position ?? index,
+  title: line.title,
+  format: line.format,
+  total: line.total,
+  refundedAmount: line.refundedAmount ?? 0,
+})))
+
+async function refund(request: RefundRequest, total: string) {
+  const iri = order.value?.['@id']
+  if (iri && await runAction({
+    endpoint: `${iri}/refund`,
+    body: request,
+    confirm: {
+      title: `Refund ${total} of order ${order.value?.number}?`,
+      lines: [
+        { text: `${total} goes back to the customer through the payment's gateway.` },
+        { text: request.removeDownloads ? 'The chosen products can no longer be downloaded.' : 'They keep their downloads.' },
+        { text: 'This can\'t be undone.' },
+      ],
+      keep: 'Don\'t refund',
+      go: `Refund ${total}`,
+      tone: 'danger',
+    },
+    success: `${total} refunded`,
+  })) {
+    await loadDownloads()
+  }
+}
+</script>

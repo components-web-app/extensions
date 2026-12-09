@@ -1,0 +1,3 @@
+silverback_ecommerce_opayo:
+    resource: '@SilverbackEcommerceOpayoBundle/config/routes.php'
+    prefix: /_api/_ecommerce

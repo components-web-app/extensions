@@ -1,0 +1,13 @@
+{% extends '@SilverbackApiComponents/emails/_template.html.twig' %}
+
+{% block content %}
+    {% block message %}{% endblock %}
+    {% block footer %}
+        {% if receipt is defined and receipt.seller.name %}
+            <p style="margin-top: 32px; color: #666666; font-size: 13px;">
+                {{ receipt.seller.name }}{% for line in receipt.seller.address %}<br>{{ line }}{% endfor %}
+                {% if receipt.seller.vatNumber %}<br>VAT number: {{ receipt.seller.vatNumber }}{% endif %}
+            </p>
+        {% endif %}
+    {% endblock %}
+{% endblock %}

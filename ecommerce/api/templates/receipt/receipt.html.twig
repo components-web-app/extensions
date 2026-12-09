@@ -1,0 +1,124 @@
+{% set vat = receipt.seller.vatNumber is not empty %}
+{% set rate = receipt.vatRate|round(2) ~ '%' %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>{{ number }}</title>
+    <style>
+        @page { margin: 18mm 16mm; }
+        body { color: #1a1a1a; font-family: "DejaVu Sans", sans-serif; font-size: 10px; line-height: 1.45; }
+        h1 { margin: 0 0 6px; font-size: 20px; }
+        h2 { margin: 0 0 4px; color: #666666; font-size: 10px; }
+        p { margin: 0 0 4px; }
+        table { width: 100%; border-collapse: collapse; }
+        .parties { margin: 24px 0; }
+        .parties td { width: 50%; padding: 0 16px 0 0; vertical-align: top; }
+        .lines th { padding: 6px 4px; border-bottom: 1px solid #1a1a1a; text-align: left; }
+        .lines td { padding: 6px 4px; border-bottom: 1px solid #dddddd; vertical-align: top; }
+        .lines .amount, .totals td.amount { text-align: right; white-space: nowrap; }
+        .totals { width: 55%; margin: 12px 0 24px 45%; }
+        .totals td { padding: 3px 4px; }
+        .totals .total td { border-top: 1px solid #1a1a1a; font-size: 12px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <table>
+        <tr>
+            <td style="vertical-align: top;">
+                <h1>{{ vat ? 'VAT ' : '' }}{{ refund ? (vat ? 'refund receipt' : 'Refund receipt') : (vat ? 'receipt' : 'Receipt') }}</h1>
+                <p><strong>{{ number }}</strong></p>
+                {% if issued_at %}<p>{{ refund ? 'Refunded' : 'Paid' }} on {{ issued_at|date('j F Y', timezone) }}</p>{% endif %}
+                {% if refund %}<p>Original receipt {{ receipt.number }}{% if receipt.paidAt %}, {{ receipt.paidAt|date('j F Y', timezone) }}{% endif %}</p>{% endif %}
+            </td>
+            <td style="text-align: right; vertical-align: top;">{% if logo %}<img src="{{ logo }}" alt="{{ website_name }}" style="width: {{ logo_width ? min(logo_width, 260) : 160 }}px;">{% endif %}</td>
+        </tr>
+    </table>
+    <table class="parties">
+        <tr>
+            <td>
+                <h2>From</h2>
+                {% if receipt.seller.name %}{{ receipt.seller.name }}{% endif %}
+                {% for line in receipt.seller.address %}<br>{{ line }}{% endfor %}
+                {% if vat %}<br>VAT number: {{ receipt.seller.vatNumber }}{% endif %}
+            </td>
+            <td>
+                <h2>To</h2>
+                {% set address = receipt.billingAddress %}
+                {{ [address.firstName ?? '', address.lastName ?? '']|join(' ')|trim }}
+                {% for line in [address.address1 ?? '', address.address2 ?? '', [address.city ?? '', address.state ?? '', address.postalCode ?? '']|filter(part => part)|join(' '), country]|filter(part => part) %}<br>{{ line }}{% endfor %}
+                {% if receipt.email %}<br>{{ receipt.email }}{% endif %}
+            </td>
+        </tr>
+    </table>
+    {% if refund %}
+    <table class="lines">
+        <thead>
+            <tr>
+                <th>Item</th>
+                {% if vat %}<th class="amount">VAT rate</th>{% endif %}
+                <th class="amount">Refunded{{ vat ? ' before VAT' : '' }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for line in refund.lines %}
+                <tr>
+                    <td>{{ line.title }} ({{ line.format }}){% if line.quantity > 1 %} × {{ line.quantity }}{% endif %}</td>
+                    {% if vat %}<td class="amount">{{ rate }}</td>{% endif %}
+                    <td class="amount">{{ (vat ? line.amount - line.vat : line.amount)|ecommerce_money(receipt.currency) }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <table class="totals">
+        {% if vat %}
+            <tr><td>Total before VAT</td> <td class="amount">{{ (refund.amount - refund.vat)|ecommerce_money(receipt.currency) }}</td></tr>
+            <tr><td>Total VAT refunded</td> <td class="amount">{{ refund.vat|ecommerce_money(receipt.currency) }}</td></tr>
+        {% endif %}
+        <tr class="total"><td>Total refunded</td> <td class="amount">{{ refund.amount|ecommerce_money(receipt.currency) }}</td></tr>
+    </table>
+    {% if refund.reason %}<p>Reason: {{ refund.reason }}</p>{% endif %}
+    {% else %}
+    <table class="lines">
+        <thead>
+            <tr>
+                <th>Item</th>
+                <th class="amount">Qty</th>
+                <th class="amount">Unit price{{ vat ? ' before VAT' : '' }}</th>
+                <th class="amount">Discount</th>
+                {% if vat %}<th class="amount">VAT rate</th>{% endif %}
+                <th class="amount">Total{{ vat ? ' before VAT' : '' }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for line in receipt.lines %}
+                {% set net = vat ? line.total - line.vat : line.total %}
+                {% set gross_net = vat ? line.subtotal - ecommerce_vat(line.subtotal, receipt.vatRate) : line.subtotal %}
+                <tr>
+                    <td>{{ line.title }} ({{ line.format }})</td>
+                    <td class="amount">{{ line.quantity }}</td>
+                    <td class="amount">{{ (vat ? line.unitPrice - ecommerce_vat(line.unitPrice, receipt.vatRate) : line.unitPrice)|ecommerce_money(receipt.currency) }}</td>
+                    <td class="amount">{{ (gross_net - net)|ecommerce_money(receipt.currency) }}</td>
+                    {% if vat %}<td class="amount">{{ rate }}</td>{% endif %}
+                    <td class="amount">{{ net|ecommerce_money(receipt.currency) }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <table class="totals">
+        {% if receipt.discount > 0 %}
+            <tr><td>Discount{% if receipt.couponCode %} ({{ receipt.couponCode }}){% endif %}, included above</td><td class="amount">{{ receipt.discount|ecommerce_money(receipt.currency) }}</td></tr>
+        {% endif %}
+        {% if vat %}
+            <tr><td>Total before VAT</td> <td class="amount">{{ (receipt.total - receipt.vat)|ecommerce_money(receipt.currency) }}</td></tr>
+            <tr><td>Total VAT</td> <td class="amount">{{ receipt.vat|ecommerce_money(receipt.currency) }}</td></tr>
+        {% endif %}
+        <tr class="total"><td>Total paid</td> <td class="amount">{{ receipt.total|ecommerce_money(receipt.currency) }}</td></tr>
+    </table>
+    {% endif %}
+    {% if receipt.vatWording %}<p>{{ receipt.vatWording }}</p>{% endif %}
+    {% if receipt.payment and receipt.payment.cardType %}
+        <p>{{ refund ? 'Refunded to' : 'Paid by' }} {{ receipt.payment.cardType }}{% if receipt.payment.lastFourDigits %} ending {{ receipt.payment.lastFourDigits }}{% endif %}</p>
+    {% endif %}
+</body>
+</html>

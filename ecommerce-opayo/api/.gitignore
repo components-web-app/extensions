@@ -1,0 +1,5 @@
+/vendor/
+/composer.lock
+/.phpunit.cache/
+/tests/Functional/app/var/
+/.php-cs-fixer.cache

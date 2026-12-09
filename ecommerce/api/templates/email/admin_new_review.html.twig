@@ -1,0 +1,11 @@
+{% extends '@SilverbackEcommerce/email/layout.html.twig' %}
+
+{% block message %}
+    <h1>New review to moderate</h1>
+    <p>{{ review.authorName }} rated {{ review.product }} {{ review.rating }} out of 5 on {{ review.createdAt|date('j F Y \\a\\t H:i e') }}.</p>
+    <h2>{{ review.title }}</h2>
+    <p>{{ review.comment|nl2br }}</p>
+    <p style="color: #666666; font-size: 13px;">Review id: {{ review.id }}<br>It is not shown until an admin accepts it.</p>
+{% endblock %}
+
+{% block footer %}{% endblock %}

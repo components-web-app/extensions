@@ -1,0 +1,29 @@
+<table role="presentation" style="width: 100%; border-collapse: collapse; margin: 16px 0;">
+    {% for line in receipt.lines %}
+        <tr>
+            <td style="padding: 8px 0; border-bottom: 1px solid #e5e5e5;">{{ line.title }} <span style="color: #666666;">({{ line.format }})</span>{% if line.quantity > 1 %} × {{ line.quantity }}{% endif %}</td>
+            <td style="padding: 8px 0; border-bottom: 1px solid #e5e5e5; text-align: right; white-space: nowrap;">
+                {% if line.discount > 0 %}<s style="color: #666666;">{{ line.subtotal|ecommerce_money(receipt.currency) }}</s> {% endif %}{{ line.total|ecommerce_money(receipt.currency) }}
+            </td>
+        </tr>
+    {% endfor %}
+    <tr>
+        <td style="padding: 8px 0;">Subtotal</td>
+        <td style="padding: 8px 0; text-align: right;">{{ receipt.subtotal|ecommerce_money(receipt.currency) }}</td>
+    </tr>
+    {% if receipt.discount > 0 %}
+        <tr>
+            <td style="padding: 8px 0;">Discount{% if receipt.couponCode %} ({{ receipt.couponCode }}){% endif %}</td>
+            <td style="padding: 8px 0; text-align: right;">-{{ receipt.discount|ecommerce_money(receipt.currency) }}</td>
+        </tr>
+    {% endif %}
+    <tr>
+        <td style="padding: 8px 0; font-weight: bold;">Total</td>
+        <td style="padding: 8px 0; text-align: right; font-weight: bold;">{{ receipt.total|ecommerce_money(receipt.currency) }}</td>
+    </tr>
+    {% if receipt.vatWording %}
+        <tr>
+            <td colspan="2" style="padding: 8px 0; color: #666666;">{{ receipt.vatWording }}</td>
+        </tr>
+    {% endif %}
+</table>
