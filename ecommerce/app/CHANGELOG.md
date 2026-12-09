@@ -23,6 +23,7 @@
 - With Tailwind, the package's source to add is `node_modules/@cwa/nuxt-ecommerce/dist/runtime`.
 
 ### Added
+- The order dialog records a refund on the website only, for an order its provider cannot refund (`refundableThroughProvider` false) or after the provider refused a refund or could not be reached (a 424, whose reason it shows, with "Record it on the website only"). It needs a reason, sends `recordOnly: true`, and warns inline and in the confirm to refund the money in `payment.processor`, or "your payment provider". A refund recorded only is marked "Recorded only", with who recorded it, in the Refunds table.
 - The `products.label` option (`{ singular, plural }`, default `product` and `products`) names the products: the Products tab in the E-commerce admin, the Sales page's By product chart and its table's first column.
 - `EcommerceChart`'s value axis steps in whole minor units from zero, so it no longer repeats a label such as £0.01, and shows a single zero line when every value is zero.
 - `@cwa/nuxt-ecommerce/runtime`: the helpers and types a provider module's runtime code needs (`useEcommerceConfig`, `loadScript`, `resetScripts`, `decimalAmount`, `describeError`, and the order, payment method and registry types).

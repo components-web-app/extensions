@@ -1,7 +1,9 @@
 <template>
   <CwaUiFormSection
     title="Refund"
-    description="Choose the products, and lower an amount to refund only part of it. The money goes back through the payment's gateway."
+    :description="recordOnly
+      ? 'Choose the products, and lower an amount to record only part of it. This payment can\'t be refunded from here, so refund it at the payment provider and record it here.'
+      : 'Choose the products, and lower an amount to refund only part of it. The money goes back through the payment\'s gateway.'"
   >
     <div
       v-for="line of lines"
@@ -28,7 +30,7 @@
       <CwaUiInput
         v-model="reason"
         label="Reason"
-        info="The customer sees this on their email and refund receipt."
+        :info="recordOnly || providerProblem ? 'The customer sees this on their email and refund receipt. A refund recorded on the website only needs one.' : 'The customer sees this on their email and refund receipt.'"
         placeholder="Goodwill gesture"
         autocomplete="off"
       />
@@ -49,14 +51,37 @@
         :title="problem"
         data-refund-problem
       />
+      <CwaUiAlert
+        v-if="recordOnly"
+        tone="warning"
+        :title="recordOnlyWarning"
+        data-refund-record-only
+      />
+      <CwaUiAlert
+        v-else-if="providerProblem"
+        tone="danger"
+        :title="providerProblem"
+        data-refund-provider-failed
+      >
+        {{ recordOnlyWarning }}
+        <template #actions>
+          <CwaUiButton
+            label="Record it on the website only"
+            tone="danger"
+            :loading="running"
+            :disabled="running || !!problem || !reasonGiven"
+            @click="submit(true)"
+          />
+        </template>
+      </CwaUiAlert>
     </template>
     <div>
       <CwaUiButton
-        :label="total === null || !chosen.length ? 'Refund' : `Refund ${price(total)}`"
+        :label="buttonLabel"
         tone="danger"
         :loading="running"
-        :disabled="running || !chosen.length || !!problem"
-        @click="submit"
+        :disabled="running || !chosen.length || !!problem || (recordOnly && !reasonGiven)"
+        @click="submit(recordOnly)"
       />
     </div>
   </CwaUiFormSection>
@@ -82,6 +107,7 @@ export interface RefundRequest {
   note: string | null
   removeDownloads: boolean
   refundedTotal: number
+  recordOnly?: true
 }
 
 const props = defineProps<{
@@ -90,6 +116,9 @@ const props = defineProps<{
   currency: string
   locale: string
   running: boolean
+  recordOnly?: boolean
+  processor?: string
+  providerProblem?: string | null
 }>()
 
 const emit = defineEmits<{ refund: [request: RefundRequest, total: string] }>()
@@ -116,6 +145,15 @@ const chosen = computed(() => lines.value.filter(line => line.chosen))
 const invalid = computed(() => chosen.value.find(line => !Number.isInteger(line.amount) || line.amount! < 1 || line.amount! > line.left))
 const problem = computed(() => invalid.value ? `Enter an amount up to ${price(invalid.value.left)} for ${invalid.value.title}.` : null)
 const total = computed(() => invalid.value ? null : chosen.value.reduce((sum, line) => sum + line.amount!, 0))
+const reasonGiven = computed(() => reason.value.trim() !== '')
+const recordOnlyWarning = computed(() => `This records the refund on the website only. Refund the money yourself in ${props.processor || 'your payment provider'}.`)
+const buttonLabel = computed(() => {
+  const amount = total.value === null || !chosen.value.length ? null : price(total.value)
+  if (props.recordOnly) {
+    return amount ? `Record refund of ${amount}` : 'Record refund'
+  }
+  return amount ? `Refund ${amount}` : 'Refund'
+})
 const removeDownloads = computed(() => removeChoice.value ?? (chosen.value.length > 0 && chosen.value.every(line => line.amount === line.left)))
 
 function choose(position: number, value: boolean) {
@@ -136,8 +174,8 @@ watch(() => props.refundedTotal, () => {
   removeChoice.value = null
 })
 
-function submit() {
-  if (total.value === null || !chosen.value.length) {
+function submit(recordOnly: boolean) {
+  if (total.value === null || !chosen.value.length || (recordOnly && !reasonGiven.value)) {
     return
   }
   emit('refund', {
@@ -146,6 +184,7 @@ function submit() {
     note: note.value.trim() || null,
     removeDownloads: removeDownloads.value,
     refundedTotal: props.refundedTotal,
+    ...(recordOnly ? { recordOnly: true as const } : {}),
   }, price(total.value))
 }
 </script>

@@ -62,7 +62,7 @@ export interface ModuleOptions {
   vatLabel: string
   /** What the checkout's Pay step says about the payment. */
   payment: {
-    /** Who processes card payments, as in "Payments are processed by …". Empty leaves the sentence out. */
+    /** Who processes card payments, as in "Payments are processed by …", also named when an admin records a refund on the website only. Empty leaves the sentence out. */
     processor?: string
     /** Whose secure card form the customer types into, as in "Your card details go straight to …'s secure form". Empty leaves the sentence out. */
     gateway?: string

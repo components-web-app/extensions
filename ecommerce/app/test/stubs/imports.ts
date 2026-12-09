@@ -118,6 +118,9 @@ function createCwa() {
     resources: {
       getResource: (iri: string) => computed(() => stored.get(iri)),
     },
+    resourcesManager: {
+      errors: [] as { event?: { endpoint: string }, statusCode?: number, detail: string, timestamp: number }[],
+    },
     fetch: vi.fn((_request: { path: string, noQuery?: boolean }) => ({ response: Promise.resolve({ _data: {} as unknown }) })),
     cwaFetch: { fetch: vi.fn(async (_path: string, _options?: Record<string, unknown>): Promise<unknown> => '') },
     fetchResource: vi.fn(async ({ path }: { path: string }): Promise<StubResource | undefined> => stored.get(path)),

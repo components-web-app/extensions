@@ -62,6 +62,9 @@
           :rows="refunds"
         >
           <template #note="{ row }">
+            <template v-if="row.recordedOnly">
+              {{ row.recordedBy ? `Recorded only, by ${row.recordedBy}` : 'Recorded only' }}
+            </template>
             <template v-if="row.note">
               Private note: {{ row.note }}
             </template>
@@ -75,6 +78,9 @@
         :currency="order.currency ?? 'GBP'"
         :locale="locale"
         :running="actionRunning"
+        :record-only="order.refundableThroughProvider === false"
+        :processor="paymentProcessor"
+        :provider-problem="providerProblem"
         @refund="refund"
       />
     </template>
@@ -153,6 +159,8 @@ interface AdminRefund {
   reason?: string | null
   note?: string | null
   refundedAt: string
+  recordedOnly?: boolean
+  recordedBy?: string | null
   lines: { title: string, format: string, amount: number }[]
 }
 
@@ -185,6 +193,7 @@ interface AdminOrder {
   'payments'?: AdminPayment[]
   'refunds'?: AdminRefund[]
   'refundedTotal'?: number
+  'refundableThroughProvider'?: boolean
   'createdAt'?: string
   'paidAt'?: string | null
   'cancelledAt'?: string | null
@@ -204,7 +213,7 @@ interface AdminDownload {
 const emit = defineEmits<{ close: [], reload: [] }>()
 
 const $cwa = useCwa()
-const { locale } = useEcommerceConfig()
+const { locale, paymentProcessor } = useEcommerceConfig()
 
 const { localResourceData, isLoading, loadFailed, loadResource, runAction, actionRunning } = useCwaAdminItem({
   createEndpoint: '/orders',
@@ -361,6 +370,8 @@ const refunds = computed(() => (order.value?.refunds ?? []).map(item => ({
   amount: amount(item.amount),
   reason: item.reason,
   note: item.note,
+  recordedOnly: item.recordedOnly,
+  recordedBy: item.recordedBy,
 })))
 
 const refundableLines = computed(() => (order.value?.lines ?? []).map((line, index) => ({
@@ -371,25 +382,64 @@ const refundableLines = computed(() => (order.value?.lines ?? []).map((line, ind
   refundedAmount: line.refundedAmount ?? 0,
 })))
 
+const PROVIDER_FAILED = 424
+const providerProblem = ref<string | null>(null)
+
+watch(() => order.value?.refundedTotal, () => {
+  providerProblem.value = null
+})
+
+function providerFailure(endpoint: string) {
+  const failed = $cwa.resourcesManager.errors
+    .filter(error => error.event?.endpoint === endpoint)
+    .sort((a, b) => b.timestamp - a.timestamp)[0]
+  return failed?.statusCode === PROVIDER_FAILED ? failed.detail : null
+}
+
 async function refund(request: RefundRequest, total: string) {
   const iri = order.value?.['@id']
-  if (iri && await runAction({
-    endpoint: `${iri}/refund`,
+  if (!iri) {
+    return
+  }
+  const endpoint = `${iri}/refund`
+  const recordOnly = !!request.recordOnly
+  const downloads = request.removeDownloads ? 'The chosen products can no longer be downloaded.' : 'They keep their downloads.'
+  const done = await runAction({
+    endpoint,
     body: request,
-    confirm: {
-      title: `Refund ${total} of order ${order.value?.number}?`,
-      lines: [
-        { text: `${total} goes back to the customer through the payment's gateway.` },
-        { text: request.removeDownloads ? 'The chosen products can no longer be downloaded.' : 'They keep their downloads.' },
-        { text: 'This can\'t be undone.' },
-      ],
-      keep: 'Don\'t refund',
-      go: `Refund ${total}`,
-      tone: 'danger',
-    },
-    success: `${total} refunded`,
-  })) {
+    confirm: recordOnly
+      ? {
+          title: `Record a refund of ${total} for order ${order.value?.number}?`,
+          lines: [
+            { text: `This records the refund on the website only. Refund the money yourself in ${paymentProcessor || 'your payment provider'}.` },
+            { text: `The customer is emailed that ${total} was refunded.` },
+            { text: downloads },
+            { text: 'This can\'t be undone.' },
+          ],
+          keep: 'Don\'t record it',
+          go: `Record refund of ${total}`,
+          tone: 'danger',
+        }
+      : {
+          title: `Refund ${total} of order ${order.value?.number}?`,
+          lines: [
+            { text: `${total} goes back to the customer through the payment's gateway.` },
+            { text: downloads },
+            { text: 'This can\'t be undone.' },
+          ],
+          keep: 'Don\'t refund',
+          go: `Refund ${total}`,
+          tone: 'danger',
+        },
+    success: recordOnly ? `${total} refund recorded` : `${total} refunded`,
+  })
+  if (done) {
+    providerProblem.value = null
     await loadDownloads()
+    return
+  }
+  if (!recordOnly) {
+    providerProblem.value = providerFailure(endpoint)
   }
 }
 </script>

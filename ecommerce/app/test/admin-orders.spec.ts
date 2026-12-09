@@ -2,7 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it } from 'vitest'
 import Orders from '../src/runtime/admin/orders.vue'
 import Order from '../src/runtime/admin/order.vue'
-import { cwa, resetNuxt, route, router } from './stubs/imports'
+import { cwa, resetNuxt, route, router, runtimeConfig } from './stubs/imports'
 import { adminItem, adminStubs, CwaAdminList, listRows, showItem } from './stubs/cwa-admin'
 
 const global = { stubs: adminStubs }
@@ -276,6 +276,126 @@ describe('the order dialog', () => {
     expect(texts(refunds, 'tbody tr[data-note]')).toEqual(['Private note: Rang on Monday'])
     expect(wrapper.find('[data-refund-line="0"]').exists()).toBe(false)
     expect(wrapper.get('[data-refund-line="1"]').text()).toContain('£15.99 left of £20.99')
+  })
+
+  const recordOnlyWarning = (processor: string) => `This records the refund on the website only. Refund the money yourself in ${processor}.`
+
+  function confirmTexts() {
+    const call = adminItem.runAction.mock.lastCall![0] as { confirm: { lines: { text: string }[] } }
+    return call.confirm.lines.map(line => line.text)
+  }
+
+  function setProcessor(processor: string | undefined) {
+    (runtimeConfig.public.ecommerce as Record<string, unknown>).paymentProcessor = processor
+  }
+
+  it('records a refund on the website only for an order its provider cannot refund, warning to refund it in the processor', async () => {
+    setProcessor('Opayo')
+    const wrapper = mountOrder(order({ refundableThroughProvider: false }))
+    await flushPromises()
+
+    lineFields(wrapper, 0).toggle.vm.$emit('update:modelValue', true)
+    await flushPromises()
+    expect(wrapper.get('[data-refund-record-only]').text()).toContain(recordOnlyWarning('Opayo'))
+    expect(button(wrapper, 'Record refund of £9.99')!.attributes('disabled')).toBeDefined()
+    field(wrapper, 'CwaUiInput', 'Reason').vm.$emit('update:modelValue', 'Refunded in MyOpayo')
+    await flushPromises()
+    await button(wrapper, 'Record refund of £9.99')!.trigger('click')
+
+    expect(adminItem.runAction).toHaveBeenLastCalledWith({
+      endpoint: `${orderIri}/refund`,
+      body: { lines: [{ position: 0, amount: 999 }], reason: 'Refunded in MyOpayo', note: null, removeDownloads: true, refundedTotal: 0, recordOnly: true },
+      confirm: expect.objectContaining({ title: 'Record a refund of £9.99 for order SHOP-000042?', go: 'Record refund of £9.99', keep: 'Don\'t record it', tone: 'danger' }),
+      success: '£9.99 refund recorded',
+    })
+    expect(confirmTexts()).toContain(recordOnlyWarning('Opayo'))
+    setProcessor(undefined)
+  })
+
+  it('names your payment provider when the site names no processor', async () => {
+    setProcessor(undefined)
+    const wrapper = mountOrder(order({ refundableThroughProvider: false }))
+    await flushPromises()
+
+    lineFields(wrapper, 0).toggle.vm.$emit('update:modelValue', true)
+    await flushPromises()
+
+    expect(wrapper.get('[data-refund-record-only]').text()).toContain(recordOnlyWarning('your payment provider'))
+  })
+
+  it('shows no record-only warning for a refund through the provider', async () => {
+    const wrapper = mountOrder(order({ refundableThroughProvider: true }))
+    await flushPromises()
+
+    lineFields(wrapper, 0).toggle.vm.$emit('update:modelValue', true)
+    await flushPromises()
+    expect(wrapper.find('[data-refund-record-only]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('website only')
+    await button(wrapper, 'Refund £9.99')!.trigger('click')
+
+    expect(adminItem.runAction.mock.lastCall![0]).toMatchObject({ body: { lines: [{ position: 0, amount: 999 }], reason: null, note: null, removeDownloads: true, refundedTotal: 0 } })
+    expect(adminItem.runAction.mock.lastCall![0].body).not.toHaveProperty('recordOnly')
+    expect(confirmTexts().join(' ')).not.toContain('website only')
+  })
+
+  it('shows why the provider did not refund and offers to record it on the website only', async () => {
+    setProcessor('Opayo')
+    const wrapper = mountOrder(order({ refundableThroughProvider: true }))
+    await flushPromises()
+    adminItem.runAction.mockImplementationOnce(async ({ endpoint }: { endpoint: string }) => {
+      cwa.resourcesManager.errors.push({ event: { endpoint }, statusCode: 424, detail: 'The fake provider refused the refund.', timestamp: 1 })
+      return false
+    })
+
+    lineFields(wrapper, 0).toggle.vm.$emit('update:modelValue', true)
+    await flushPromises()
+    await button(wrapper, 'Refund £9.99')!.trigger('click')
+    await flushPromises()
+
+    const failure = wrapper.get('[data-refund-provider-failed]')
+    expect(failure.text()).toContain('The fake provider refused the refund.')
+    expect(failure.text()).toContain(recordOnlyWarning('Opayo'))
+    expect(button(wrapper, 'Record it on the website only')!.attributes('disabled')).toBeDefined()
+    field(wrapper, 'CwaUiInput', 'Reason').vm.$emit('update:modelValue', 'Refunded in MyOpayo')
+    await flushPromises()
+    await button(wrapper, 'Record it on the website only')!.trigger('click')
+
+    expect(adminItem.runAction).toHaveBeenLastCalledWith(expect.objectContaining({
+      body: { lines: [{ position: 0, amount: 999 }], reason: 'Refunded in MyOpayo', note: null, removeDownloads: true, refundedTotal: 0, recordOnly: true },
+      success: '£9.99 refund recorded',
+    }))
+    expect(confirmTexts()).toContain(recordOnlyWarning('Opayo'))
+    setProcessor(undefined)
+  })
+
+  it('offers no record-only refund when the refund failed for another reason', async () => {
+    const wrapper = mountOrder(order({ refundableThroughProvider: true }))
+    await flushPromises()
+    adminItem.runAction.mockImplementationOnce(async ({ endpoint }: { endpoint: string }) => {
+      cwa.resourcesManager.errors.push({ event: { endpoint }, statusCode: 409, detail: 'This order was refunded since you opened it.', timestamp: 1 })
+      return false
+    })
+
+    lineFields(wrapper, 0).toggle.vm.$emit('update:modelValue', true)
+    await flushPromises()
+    await button(wrapper, 'Refund £9.99')!.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-refund-provider-failed]').exists()).toBe(false)
+    expect(button(wrapper, 'Record it on the website only')).toBeUndefined()
+  })
+
+  it('marks a refund that was recorded on the website only', async () => {
+    const wrapper = mountOrder(order({
+      refundedTotal: 999,
+      refunds: [
+        { number: 1, amount: 500, reason: 'Goodwill', refundedAt: '2026-11-22T09:00:00+00:00', recordedOnly: false, lines: [{ title: 'The Beekeeping Handbook', format: 'PDF', amount: 500 }] },
+        { number: 2, amount: 499, reason: 'Refunded in MyOpayo', note: 'Opayo was down', refundedAt: '2026-11-23T09:00:00+00:00', recordedOnly: true, recordedBy: 'admin@example.com', lines: [{ title: 'The Beekeeping Handbook', format: 'PDF', amount: 499 }] },
+      ],
+    }))
+    await flushPromises()
+
+    expect(texts(wrapper.get('table[data-table="Refunds"]'), 'tbody tr[data-note]')).toEqual([expect.stringMatching(/^Recorded only, by admin@example\.com\s*Private note: Opayo was down$/)])
   })
 
   it('offers no actions for an order that is not paid', async () => {

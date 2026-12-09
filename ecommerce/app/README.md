@@ -47,7 +47,7 @@ export default defineNuxtConfig({
       'stripe:card': { component: '~/components/StripeCard.vue', available: '~/payment/stripe-available.ts', payButton: true },
     },
     payment: {                // what the checkout's Pay step says about the payment
-      processor: '',          // "Payments are processed by …"; empty: not said (a provider module may fill it)
+      processor: '',          // "Payments are processed by …", and the admin's record-only refund warning; empty: not said (a provider module may fill it)
       gateway: '',            // "Your card details go straight to …'s secure form"; empty: not said
       cardBrands: ['visa', 'mastercard'], // in order; also 'maestro' and 'amex'
       infoPath: '',           // the site's payments or privacy page; empty shows no link
@@ -402,6 +402,11 @@ never a route name. They are built from the CWA admin kit (`CwaAdminList`, `useC
   The gateway and reference show once the API serialises them for admins. In its tables, SKUs, amounts, dates,
   statuses and references never wrap, a payment's gateway message and a refund's private note show on a line under it,
   and on a narrow screen each row stacks into label and value pairs. Refund amounts take the order's currency sign.
+  An order whose `refundableThroughProvider` is false (an imported order, or a gateway that cannot refund) is refunded
+  by recording it on the website only (`recordOnly`), and when the provider refuses a refund or cannot be reached (the
+  API's 424) the dialog shows the reason and offers "Record it on the website only". Both need a reason and warn,
+  inline and in the confirm, "This records the refund on the website only. Refund the money yourself in …", naming
+  `payment.processor` or "your payment provider". A refund recorded only says so, and who recorded it, under its row.
 - **Coupons** (`/_cwa/coupons`): the coupons from `GET /coupons` with their discount, minimum, window and whether
   they are live, scheduled or ended, searched by code and sorted by code or end date. Create, edit and delete a
   coupon: code, percentage or fixed amount, minimum subtotal, the variants it is limited to, the total and
