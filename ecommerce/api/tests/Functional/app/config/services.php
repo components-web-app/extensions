@@ -15,6 +15,8 @@ use Silverback\EcommerceBundle\Coupon\CouponUsageInterface;
 use Silverback\EcommerceBundle\Coupon\OrderCouponUsage;
 use Silverback\EcommerceBundle\Download\DownloadAccessCheckerInterface;
 use Silverback\EcommerceBundle\Import\OrderImporter;
+use Silverback\EcommerceBundle\Report\PaymentReport;
+use Silverback\EcommerceBundle\Report\SalesReport;
 use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Controller\LoginController;
 use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Catalogue\TestProductLinks;
 use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Coupon\TestCouponUsage;
@@ -58,4 +60,7 @@ return static function (ContainerConfigurator $container): void {
     $services->set('test.downloads.adapter', InMemoryFilesystemAdapter::class)->factory([TestStorage::class, 'adapter']);
     $services->alias('test.downloads.storage.public', 'test.downloads.storage')->public();
     $services->alias('test.order_importer', OrderImporter::class)->public();
+
+    $services->alias('test.payment_report', PaymentReport::class)->public();
+    $services->alias('test.sales_report', SalesReport::class)->public();
 };

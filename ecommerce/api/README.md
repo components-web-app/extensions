@@ -582,6 +582,13 @@ with `period` (`2026-07-01` or `2026-07`), `netRevenue` and `refunds`, empty one
 number of calendar months for whole months, such as the month or quarter before, or else of days. Otherwise
 `previous` is null.
 
+`Report\PaymentReport::rows($from, $until)` gives what was taken and given back over a period by payment method and
+currency, for posting to a bookkeeping system. A row has `kind` (`sale` or `refund`), `method`, `currency` and `amount`
+(minor units, positive for refunds too). It covers the same orders as the sales report: an order's total when it was
+paid and each refund when it was made, both under the payment that paid the order
+(`PaymentReport::payingPayment()`). `method` is that payment's method code, or its gateway when it has none, such as an
+imported payment. Orders with nothing to pay add nothing. It has no endpoint.
+
 ## Emails
 They extend the API Components Bundle's email template, with its `website_name`, `emails.logo` and `emails.logo_width`,
 so overriding `@SilverbackApiComponents/emails/_template.html.twig` restyles them too. The order confirmation and the
