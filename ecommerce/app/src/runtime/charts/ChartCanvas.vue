@@ -2,6 +2,7 @@
   <VisXYContainer
     :data="data"
     :height="height"
+    :y-domain="scale.domain"
     :margin="{ top: 8, right: 8, bottom: 0, left: 0 }"
     :aria-label="label"
   >
@@ -30,7 +31,7 @@
     />
     <VisAxis
       type="y"
-      :num-ticks="4"
+      :tick-values="scale.ticks"
       :tick-format="(value: number) => format(value)"
       :tick-line="false"
       :domain-line="false"
@@ -47,6 +48,7 @@
 import { computed } from 'vue'
 import { VisAxis, VisCrosshair, VisLine, VisStackedBar, VisTooltip, VisXYContainer } from '@unovis/vue'
 import type { ChartPoint, ChartSeries, ChartType } from './types'
+import { valueScale } from './value-scale'
 
 const props = defineProps<{
   type: Exclude<ChartType, 'hbar'>
@@ -76,6 +78,8 @@ const marks = computed(() => props.series.map((item, index) => ({ ...item, y: ac
 const bars = computed(() => marks.value.filter(item => props.type === 'bar' || item.muted))
 
 const lines = computed(() => props.type === 'line' ? marks.value.filter(item => !item.muted) : [])
+
+const scale = computed(() => valueScale(props.data, { bars: bars.value.map(item => item.key), lines: lines.value.map(item => item.key) }))
 
 const ticks = computed(() => {
   const count = props.data.length

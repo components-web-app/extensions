@@ -23,6 +23,7 @@
 - With Tailwind, the package's source to add is `node_modules/@cwa/nuxt-ecommerce/dist/runtime`.
 
 ### Added
+- `EcommerceChart`'s value axis steps in whole minor units from zero, so it no longer repeats a label such as £0.01, and shows a single zero line when every value is zero.
 - `@cwa/nuxt-ecommerce/runtime`: the helpers and types a provider module's runtime code needs (`useEcommerceConfig`, `loadScript`, `resetScripts`, `decimalAmount`, `describeError`, and the order, payment method and registry types).
 - The order confirmation and the checkout's errors are coloured panels with an icon (`EcommerceNotice`, themed with `--ecommerce-notice-*`): successful, unsuccessful, being confirmed or payment needed. A payment being confirmed updates by itself. `EcommerceOrderConfirmation` no longer takes `titleClass` or `linkClass`.
 - The admin order's payments show the gateway's own message for a payment that failed or is unconfirmed.
