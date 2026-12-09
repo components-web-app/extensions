@@ -19,6 +19,8 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Silverback\ApiComponentsBundle\Entity\Core\Layout;
 use Silverback\ApiComponentsBundle\Entity\Core\Page;
+use Silverback\EcommerceBundle\Customer\CurrentCustomer;
+use Silverback\EcommerceBundle\Entity\Customer;
 use Silverback\EcommerceBundle\Entity\PaymentMethod;
 use Silverback\EcommerceBundle\Model\PaymentMethodKind;
 use Silverback\EcommerceBundle\Payment\Gateway\PaymentMethodConfigurator;
@@ -121,6 +123,22 @@ abstract class FunctionalTestCase extends ApiTestCase
     protected static function postProduct(Client $client, array $fields): array
     {
         return self::postAsAdmin($client, self::PRODUCTS, $fields + ['page' => self::$productTemplate, 'isReachableWithoutRoute' => true]);
+    }
+
+    /**
+     * The user's customer, created and saved if they have none.
+     */
+    protected static function customerOf(string $username): Customer
+    {
+        $manager = static::getContainer()->get('doctrine')->getManager();
+        \assert($manager instanceof EntityManagerInterface);
+        $customers = static::getContainer()->get(CurrentCustomer::class);
+        \assert($customers instanceof CurrentCustomer);
+        $customer = $customers->of($manager->getRepository(User::class)->findOneBy(['username' => $username]));
+        \assert($customer instanceof Customer);
+        $manager->flush();
+
+        return $customer;
     }
 
     protected static function productTemplate(): Page

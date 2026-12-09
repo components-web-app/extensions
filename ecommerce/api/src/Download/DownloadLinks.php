@@ -11,8 +11,8 @@
 
 namespace Silverback\EcommerceBundle\Download;
 
+use Silverback\EcommerceBundle\Entity\Customer;
 use Silverback\EcommerceBundle\Entity\DownloadEntitlement;
-use Silverback\EcommerceBundle\Model\CustomerInterface;
 use Silverback\EcommerceBundle\Model\DownloadLink;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -61,7 +61,7 @@ final readonly class DownloadLinks
     /**
      * Only call it once problemWith() has accepted the request's link.
      */
-    public function isForCustomer(Request $request, CustomerInterface $customer): bool
+    public function isForCustomer(Request $request, Customer $customer): bool
     {
         $id = $customer->getId();
 

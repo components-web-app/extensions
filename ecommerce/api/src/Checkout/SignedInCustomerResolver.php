@@ -12,7 +12,7 @@
 namespace Silverback\EcommerceBundle\Checkout;
 
 use Silverback\EcommerceBundle\Customer\CurrentCustomer;
-use Silverback\EcommerceBundle\Model\CustomerInterface;
+use Silverback\EcommerceBundle\Entity\Customer;
 
 final readonly class SignedInCustomerResolver implements CheckoutCustomerResolverInterface
 {
@@ -20,7 +20,7 @@ final readonly class SignedInCustomerResolver implements CheckoutCustomerResolve
     {
     }
 
-    public function resolve(): ?CustomerInterface
+    public function resolve(): ?Customer
     {
         return $this->currentCustomer->get();
     }

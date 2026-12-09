@@ -12,9 +12,12 @@
 namespace Silverback\EcommerceBundle\Model;
 
 /**
- * A customer with a newsletter choice. Changes to it, or to a subscriber's email address, dispatch NewsletterPreferenceChangedEvent.
+ * A site's user with a newsletter choice. Changes to it, or to a subscriber's email address, dispatch NewsletterPreferenceChangedEvent.
+ * A CWA user already has getEmailAddress().
  */
-interface NewsletterSubscriberInterface extends CustomerInterface
+interface NewsletterSubscriberInterface
 {
+    public function getEmailAddress(): ?string;
+
     public function isSubscribedToNewsletter(): bool;
 }

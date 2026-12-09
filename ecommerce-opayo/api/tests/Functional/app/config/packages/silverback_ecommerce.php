@@ -10,7 +10,6 @@
  */
 
 use Silverback\EcommerceOpayoBundle\Tests\Functional\TestBundle\Entity\Product;
-use Silverback\EcommerceOpayoBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\EcommerceOpayoBundle\Tests\Functional\TestBundle\Opayo\OpayoMock;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
@@ -22,7 +21,6 @@ return static function (ContainerConfigurator $container): void {
         ->set('test_secrets_key', 'dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHQ=');
     $container->extension('silverback_ecommerce', [
         'currency' => 'EUR',
-        'customer_class' => User::class,
         'product_class' => Product::class,
         'order_number_prefix' => 'TEST-',
         'app_origin' => '%env(default:test_app_origin:TEST_APP_ORIGIN)%',

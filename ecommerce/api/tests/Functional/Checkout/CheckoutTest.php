@@ -72,7 +72,7 @@ class CheckoutTest extends FunctionalTestCase
 
         self::assertResponseStatusCodeSame(201);
         self::assertSame('customer@example.com', $response->toArray()['email']);
-        self::assertSame('customer', self::findOrder($response->toArray())->getCustomer()?->getUserIdentifier());
+        self::assertSame('customer', self::findOrder($response->toArray())->getCustomer()?->getUser()->getUserIdentifier());
     }
 
     public function test_checkout_snapshots_line_prices_titles_and_skus(): void

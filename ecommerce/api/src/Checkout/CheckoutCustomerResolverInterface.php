@@ -11,7 +11,7 @@
 
 namespace Silverback\EcommerceBundle\Checkout;
 
-use Silverback\EcommerceBundle\Model\CustomerInterface;
+use Silverback\EcommerceBundle\Entity\Customer;
 
 /**
  * Decides who places an order at checkout. The default needs a signed-in customer; a site that allows guest checkout
@@ -19,5 +19,5 @@ use Silverback\EcommerceBundle\Model\CustomerInterface;
  */
 interface CheckoutCustomerResolverInterface
 {
-    public function resolve(): ?CustomerInterface;
+    public function resolve(): ?Customer;
 }

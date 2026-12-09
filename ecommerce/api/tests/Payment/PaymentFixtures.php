@@ -13,13 +13,14 @@ namespace Silverback\EcommerceBundle\Tests\Payment;
 
 use Ramsey\Uuid\Uuid;
 use Silverback\EcommerceBundle\Entity\BillingAddress;
+use Silverback\EcommerceBundle\Entity\Customer;
 use Silverback\EcommerceBundle\Entity\Order;
 use Silverback\EcommerceBundle\Entity\OrderLine;
 use Silverback\EcommerceBundle\Entity\Payment;
 use Silverback\EcommerceBundle\Entity\PaymentMethod;
-use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Entity\Product;
 use Silverback\EcommerceBundle\Entity\ProductVariant;
 use Silverback\EcommerceBundle\Model\PaymentMethodKind;
+use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Entity\Product;
 use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Entity\User;
 
 final class PaymentFixtures
@@ -51,7 +52,7 @@ final class PaymentFixtures
         $address->city = 'London';
         $address->postalCode = 'SW1Y 4LB';
         $address->country = 'GB';
-        $order = new Order('TEST-000001', new User('customer', 'customer'), null, 'EUR', $address, new \DateTimeImmutable());
+        $order = new Order('TEST-000001', new Customer(new User('customer', 'customer')), null, 'EUR', $address, new \DateTimeImmutable());
         (new \ReflectionProperty(Order::class, 'id'))->setValue($order, Uuid::fromString('11111111-1111-4111-8111-111111111111'));
         $order->addLine(new OrderLine($order, 0, $variant, 1, 0));
 

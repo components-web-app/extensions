@@ -16,15 +16,14 @@ use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
 use ApiPlatform\Metadata\Operation;
 use ApiPlatform\Metadata\Parameter;
 use Doctrine\ORM\QueryBuilder;
-use Silverback\EcommerceBundle\Model\CustomerInterface;
-use Symfony\Bundle\SecurityBundle\Security;
+use Silverback\EcommerceBundle\Customer\CurrentCustomer;
 
 /**
  * `?mine=true` keeps the requester's own orders only, whatever their roles.
  */
 final readonly class OwnOrdersFilter implements FilterInterface
 {
-    public function __construct(private Security $security)
+    public function __construct(private CurrentCustomer $customers)
     {
     }
 
@@ -36,14 +35,14 @@ final readonly class OwnOrdersFilter implements FilterInterface
         }
 
         $alias = $queryBuilder->getRootAliases()[0];
-        $user = $this->security->getUser();
-        if (!$user instanceof CustomerInterface) {
+        $customer = $this->customers->find();
+        if (null === $customer) {
             $queryBuilder->andWhere('1 = 0');
 
             return;
         }
         $name = $queryNameGenerator->generateParameterName('own_orders_customer');
-        $queryBuilder->andWhere(\sprintf('%s.customer = :%s', $alias, $name))->setParameter($name, $user);
+        $queryBuilder->andWhere(\sprintf('%s.customer = :%s', $alias, $name))->setParameter($name, $customer);
     }
 
     public function getDescription(string $resourceClass): array

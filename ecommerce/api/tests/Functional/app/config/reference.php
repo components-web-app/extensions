@@ -2366,7 +2366,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  * }
  * @psalm-type SilverbackEcommerceConfig = array{
  *     currency?: scalar|Param|null, // Default: "GBP"
- *     customer_class?: scalar|Param|null, // The entity class of the site's user, which implements Silverback\EcommerceBundle\Model\CustomerInterface.
+ *     user_class?: scalar|Param|null, // The site's user entity, which extends Silverback\ApiComponentsBundle\Entity\User\AbstractUser. Defaults to the API Components Bundle's user.class_name. // Default: null
  *     product_class?: scalar|Param|null, // The page data class of the site's products, which extends Silverback\EcommerceBundle\Entity\AbstractProduct.
  *     order_number_prefix?: scalar|Param|null, // Put before each order number, such as SHOP- for SHOP-000123. // Default: ""
  *     app_origin?: scalar|Param|null, // The origin of the site's front end, such as https://example.com. The 3-D Secure page posts its result to this origin only. // Default: "%env(ECOMMERCE_APP_ORIGIN)%"

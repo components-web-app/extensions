@@ -19,7 +19,6 @@ use Silverback\EcommerceBundle\Import\OrderSnapshot;
 use Silverback\EcommerceBundle\Model\OrderState;
 use Silverback\EcommerceBundle\Tests\Functional\Checkout\CheckoutTrait;
 use Silverback\EcommerceBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Entity\User;
 
 class OrderListFilterTest extends FunctionalTestCase
 {
@@ -145,8 +144,7 @@ class OrderListFilterTest extends FunctionalTestCase
         $address->city = 'London';
         $address->postalCode = 'SW1Y 4LB';
         $address->country = 'GB';
-        $customer = self::entityManager()->getRepository(User::class)->findOneBy(['username' => $username]);
-        \assert($customer instanceof User);
+        $customer = self::customerOf($username);
         $at = new \DateTimeImmutable($createdAt, new \DateTimeZone('UTC'));
         $importer = static::getContainer()->get('test.order_importer');
         \assert($importer instanceof OrderImporter);

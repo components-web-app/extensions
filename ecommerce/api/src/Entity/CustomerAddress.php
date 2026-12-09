@@ -20,7 +20,6 @@ use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use Doctrine\ORM\Mapping as ORM;
 use Silverback\ApiComponentsBundle\Entity\Utility\IdTrait;
-use Silverback\EcommerceBundle\Model\CustomerInterface;
 use Silverback\EcommerceBundle\State\CustomerAddressProcessor;
 use Symfony\Component\Serializer\Attribute\Groups;
 
@@ -56,9 +55,9 @@ class CustomerAddress
 
     public const string MAKE_DEFAULT = 'customer_address_make_default';
 
-    #[ORM\ManyToOne(targetEntity: CustomerInterface::class)]
+    #[ORM\ManyToOne(targetEntity: Customer::class)]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
-    private ?CustomerInterface $customer = null;
+    private ?Customer $customer = null;
 
     #[ORM\Column(name: 'is_default')]
     #[Groups(['customer_address:read'])]
@@ -72,12 +71,12 @@ class CustomerAddress
         $this->createdAt = new \DateTimeImmutable();
     }
 
-    public function getCustomer(): ?CustomerInterface
+    public function getCustomer(): ?Customer
     {
         return $this->customer;
     }
 
-    public function setCustomer(CustomerInterface $customer): void
+    public function setCustomer(Customer $customer): void
     {
         $this->customer = $customer;
     }

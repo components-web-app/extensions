@@ -16,11 +16,11 @@ use League\Flysystem\FilesystemException;
 use League\Flysystem\FilesystemOperator;
 use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Uuid;
+use Silverback\EcommerceBundle\Customer\CurrentCustomer;
 use Silverback\EcommerceBundle\Download\DownloadEntitlements;
 use Silverback\EcommerceBundle\Download\DownloadFilename;
 use Silverback\EcommerceBundle\Download\DownloadLinks;
 use Silverback\EcommerceBundle\Entity\DownloadEntitlement;
-use Silverback\EcommerceBundle\Model\CustomerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Request;
@@ -41,6 +41,7 @@ final readonly class DownloadController
         private DownloadLinks $links,
         private DownloadEntitlements $entitlements,
         private Security $security,
+        private CurrentCustomer $customers,
         private LoggerInterface $logger,
         private ?FilesystemOperator $storage,
     ) {
@@ -57,7 +58,8 @@ final readonly class DownloadController
         if (null === $user) {
             return self::text(self::SIGN_IN, Response::HTTP_UNAUTHORIZED);
         }
-        if (!$user instanceof CustomerInterface || !$this->links->isForCustomer($request, $user)) {
+        $customer = $this->customers->find();
+        if (null === $customer || !$this->links->isForCustomer($request, $customer)) {
             return self::text(self::ANOTHER_ACCOUNT, Response::HTTP_FORBIDDEN);
         }
 

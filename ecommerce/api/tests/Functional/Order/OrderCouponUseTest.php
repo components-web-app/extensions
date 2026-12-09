@@ -16,7 +16,6 @@ use Silverback\EcommerceBundle\Coupon\OrderCouponUsage;
 use Silverback\EcommerceBundle\Entity\Coupon;
 use Silverback\EcommerceBundle\Tests\Functional\Checkout\CheckoutTrait;
 use Silverback\EcommerceBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Payment\FakeProvider;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
@@ -131,8 +130,7 @@ class OrderCouponUseTest extends FunctionalTestCase
         \assert($usage instanceof OrderCouponUsage);
         $coupon = self::entityManager()->getRepository(Coupon::class)->findOneBy(['code' => $code]);
         \assert($coupon instanceof Coupon);
-        $customer = self::entityManager()->getRepository(User::class)->findOneBy(['username' => 'customer']);
-        \assert(null !== $customer);
+        $customer = self::customerOf('customer');
 
         return [$usage->countUses($coupon), $usage->countUsesBy($coupon, $customer)];
     }

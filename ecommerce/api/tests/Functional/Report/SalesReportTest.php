@@ -21,7 +21,6 @@ use Silverback\EcommerceBundle\Import\OrderSnapshot;
 use Silverback\EcommerceBundle\Model\OrderState;
 use Silverback\EcommerceBundle\Tests\Functional\Download\DownloadTrait;
 use Silverback\EcommerceBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Payment\FakeProvider;
 
 class SalesReportTest extends FunctionalTestCase
@@ -205,8 +204,7 @@ class SalesReportTest extends FunctionalTestCase
         $address->city = 'London';
         $address->postalCode = 'SW1Y 4LB';
         $address->country = 'GB';
-        $customer = self::entityManager()->getRepository(User::class)->findOneBy(['username' => 'customer']);
-        \assert($customer instanceof User);
+        $customer = self::customerOf('customer');
         $at = new \DateTimeImmutable('2026-03-15 12:00:00');
         $importer = static::getContainer()->get('test.order_importer');
         \assert($importer instanceof OrderImporter);

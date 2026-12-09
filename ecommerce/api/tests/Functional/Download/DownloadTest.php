@@ -13,7 +13,6 @@ namespace Silverback\EcommerceBundle\Tests\Functional\Download;
 
 use Silverback\EcommerceBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Download\TestDownloadAccess;
-use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Payment\FakeProvider;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
@@ -162,7 +161,7 @@ class DownloadTest extends FunctionalTestCase
         self::assertStringStartsWith('http://example.com/downloads/' . basename($download['@id']) . '/file?', $link['url']);
         self::assertStringNotContainsString('9781912141005', $link['url']);
         parse_str((string) parse_url($link['url'], \PHP_URL_QUERY), $query);
-        self::assertSame(self::userId('customer'), $query['customer']);
+        self::assertSame(self::customerId('customer'), $query['customer']);
         self::assertSame([['bee-pdf', 'customer']], TestDownloadAccess::checked());
 
         $client->request('GET', $link['url']);
@@ -245,7 +244,7 @@ class DownloadTest extends FunctionalTestCase
             'tampered signature' => $url . 'x',
             'later expiry' => str_replace('_expires=' . $query['_expires'], '_expires=' . ($query['_expires'] + 3600), $url),
             'another download' => str_replace(basename($first['@id']), basename($second['@id']), $url),
-            'another customer' => str_replace('customer=' . $query['customer'], 'customer=' . self::userId('other'), $url),
+            'another customer' => str_replace('customer=' . $query['customer'], 'customer=' . self::customerId('other'), $url),
         ];
         foreach ($forgeries as $label => $forged) {
             $client->request('GET', $forged, self::CUSTOMER);
@@ -350,12 +349,9 @@ class DownloadTest extends FunctionalTestCase
         self::assertSame(0, self::downloads($client)[0]['downloadCount']);
     }
 
-    private static function userId(string $username): string
+    private static function customerId(string $username): string
     {
-        $user = self::entityManager()->getRepository(User::class)->findOneBy(['username' => $username]);
-        \assert($user instanceof User);
-
-        return (string) $user->getId();
+        return (string) self::customerOf($username)->getId();
     }
 
     /**

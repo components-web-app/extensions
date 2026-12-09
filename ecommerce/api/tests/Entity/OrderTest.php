@@ -14,6 +14,7 @@ namespace Silverback\EcommerceBundle\Tests\Entity;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 use Silverback\EcommerceBundle\Entity\BillingAddress;
+use Silverback\EcommerceBundle\Entity\Customer;
 use Silverback\EcommerceBundle\Entity\Order;
 use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Entity\User;
 
@@ -43,7 +44,7 @@ class OrderTest extends TestCase
 
     private static function orderFor(User $customer): Order
     {
-        return new Order('1', $customer, null, 'GBP', new BillingAddress(), new \DateTimeImmutable());
+        return new Order('1', new Customer($customer), null, 'GBP', new BillingAddress(), new \DateTimeImmutable());
     }
 
     private static function user(string $username, string $id): User

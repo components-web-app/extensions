@@ -17,8 +17,8 @@ use ApiPlatform\State\ProcessorInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Silverback\EcommerceBundle\Customer\CurrentCustomer;
+use Silverback\EcommerceBundle\Entity\Customer;
 use Silverback\EcommerceBundle\Entity\CustomerAddress;
-use Silverback\EcommerceBundle\Model\CustomerInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 /**
@@ -86,7 +86,7 @@ final readonly class CustomerAddressProcessor implements ProcessorInterface
     /**
      * @return list<CustomerAddress>
      */
-    private function addressesOf(?CustomerInterface $customer): array
+    private function addressesOf(?Customer $customer): array
     {
         if (null === $customer) {
             return [];

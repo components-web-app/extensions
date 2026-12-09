@@ -21,7 +21,6 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Silverback\ApiComponentsBundle\Entity\Utility\IdTrait;
 use Silverback\EcommerceBundle\Model\CouponCode;
-use Silverback\EcommerceBundle\Model\CustomerInterface;
 use Silverback\EcommerceBundle\State\ApplyCouponProcessor;
 use Silverback\EcommerceBundle\State\BasketPostProcessor;
 use Silverback\EcommerceBundle\State\BasketPostProvider;
@@ -65,9 +64,9 @@ class Basket
     #[ORM\Column(length: 64, unique: true, nullable: true)]
     private ?string $tokenHash = null;
 
-    #[ORM\OneToOne(targetEntity: CustomerInterface::class)]
+    #[ORM\OneToOne(targetEntity: Customer::class)]
     #[ORM\JoinColumn(unique: true, nullable: true, onDelete: 'CASCADE')]
-    private ?CustomerInterface $customer = null;
+    private ?Customer $customer = null;
 
     /**
      * @var Collection<int, BasketLine>
@@ -103,12 +102,12 @@ class Basket
         $this->tokenHash = $tokenHash;
     }
 
-    public function getCustomer(): ?CustomerInterface
+    public function getCustomer(): ?Customer
     {
         return $this->customer;
     }
 
-    public function assignTo(CustomerInterface $customer): void
+    public function assignTo(Customer $customer): void
     {
         $this->customer = $customer;
         $this->tokenHash = null;

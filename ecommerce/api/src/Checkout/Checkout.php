@@ -19,10 +19,10 @@ use Silverback\EcommerceBundle\Coupon\CouponChecker;
 use Silverback\EcommerceBundle\Entity\Basket;
 use Silverback\EcommerceBundle\Entity\BasketLine;
 use Silverback\EcommerceBundle\Entity\BillingAddress;
+use Silverback\EcommerceBundle\Entity\Customer;
 use Silverback\EcommerceBundle\Entity\Order;
 use Silverback\EcommerceBundle\Entity\OrderLine;
 use Silverback\EcommerceBundle\Event\OrderCancelledEvent;
-use Silverback\EcommerceBundle\Model\CustomerInterface;
 use Silverback\EcommerceBundle\Model\OrderState;
 use Silverback\EcommerceBundle\Money\LargestRemainder;
 use Silverback\EcommerceBundle\Order\OrderNumberGenerator;
@@ -53,7 +53,7 @@ final readonly class Checkout
     /**
      * Turns the customer's basket into an order awaiting payment, replacing any unpaid order made from it before.
      */
-    public function placeOrder(CustomerInterface $customer, BillingAddress $billingAddress, ?string $notes = null): Order
+    public function placeOrder(Customer $customer, BillingAddress $billingAddress, ?string $notes = null): Order
     {
         $outcome = $this->transaction->run(function () use ($customer, $billingAddress, $notes): Order|ConstraintViolationList|string {
             $basket = $this->entityManager->getRepository(Basket::class)->findOneBy(['customer' => $customer]);
@@ -143,7 +143,7 @@ final readonly class Checkout
             ->getResult();
     }
 
-    private function snapshot(CustomerInterface $customer, Basket $basket, BillingAddress $billingAddress): Order
+    private function snapshot(Customer $customer, Basket $basket, BillingAddress $billingAddress): Order
     {
         $order = new Order($this->numbers->next(), $customer, $basket, $basket->getCurrency(), $billingAddress, $this->clock->now());
 

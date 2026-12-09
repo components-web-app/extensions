@@ -21,7 +21,6 @@ use Silverback\EcommerceBundle\Import\OrderSnapshot;
 use Silverback\EcommerceBundle\Import\PaymentSnapshot;
 use Silverback\EcommerceBundle\Model\OrderState;
 use Silverback\EcommerceBundle\Tests\Functional\FunctionalTestCase;
-use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -142,8 +141,8 @@ class GrantDownloadsCommandTest extends FunctionalTestCase
     private static function imported(string $number, string $sku, OrderState $state = OrderState::Paid): void
     {
         $variant = self::entityManager()->getRepository(ProductVariant::class)->findOneBy(['sku' => $sku]);
-        $customer = self::entityManager()->getRepository(User::class)->findOneBy(['username' => 'customer']);
-        \assert($variant instanceof ProductVariant && $customer instanceof User);
+        $customer = self::customerOf('customer');
+        \assert($variant instanceof ProductVariant);
         $importer = static::getContainer()->get('test.order_importer');
         \assert($importer instanceof OrderImporter);
         $paidAt = new \DateTimeImmutable('2021-01-01 10:00:00');

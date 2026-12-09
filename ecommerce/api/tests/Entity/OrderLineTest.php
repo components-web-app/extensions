@@ -13,11 +13,12 @@ namespace Silverback\EcommerceBundle\Tests\Entity;
 
 use PHPUnit\Framework\TestCase;
 use Silverback\EcommerceBundle\Entity\BillingAddress;
+use Silverback\EcommerceBundle\Entity\Customer;
 use Silverback\EcommerceBundle\Entity\Order;
 use Silverback\EcommerceBundle\Entity\OrderLine;
 use Silverback\EcommerceBundle\Entity\OrderLineAllocation;
 use Silverback\EcommerceBundle\Entity\ProductVariant;
-use Silverback\EcommerceBundle\Model\CustomerInterface;
+use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Entity\User;
 
 class OrderLineTest extends TestCase
 {
@@ -55,7 +56,7 @@ class OrderLineTest extends TestCase
 
     private static function order(): Order
     {
-        return new Order('1', self::createStub(CustomerInterface::class), null, 'GBP', new BillingAddress(), new \DateTimeImmutable());
+        return new Order('1', new Customer(new User('ada', 'secret')), null, 'GBP', new BillingAddress(), new \DateTimeImmutable());
     }
 
     private static function variant(string $sku, int $price): ProductVariant

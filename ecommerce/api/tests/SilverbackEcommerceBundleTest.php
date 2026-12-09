@@ -13,6 +13,8 @@ namespace Silverback\EcommerceBundle\Tests;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
+use Silverback\EcommerceBundle\Entity\AbstractProduct;
 use Silverback\EcommerceBundle\EventListener\OrderEmailListener;
 use Silverback\EcommerceBundle\SilverbackEcommerceBundle;
 use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Entity\Product;
@@ -40,26 +42,68 @@ class SilverbackEcommerceBundleTest extends TestCase
     /**
      * @return iterable<string, array{string}>
      */
-    public static function invalidCustomerClasses(): iterable
+    public static function invalidUserClasses(): iterable
     {
-        yield 'a class that is not a customer' => [\stdClass::class];
+        yield 'a class that is not a CWA user' => [\stdClass::class];
         yield 'a class that does not exist' => ['App\Entity\MissingUser'];
     }
 
-    #[DataProvider('invalidCustomerClasses')]
-    public function testTheCustomerClassMustImplementTheCustomerInterface(string $customerClass): void
+    #[DataProvider('invalidUserClasses')]
+    public function test_the_user_class_must_extend_the_cwa_user(string $userClass): void
     {
         $this->expectException(InvalidConfigurationException::class);
-        $this->expectExceptionMessage(\sprintf('The customer class "%s" must implement Silverback\EcommerceBundle\Model\CustomerInterface.', $customerClass));
+        $this->expectExceptionMessage(\sprintf('The user class "%s" must extend Silverback\ApiComponentsBundle\Entity\User\AbstractUser.', $userClass));
 
-        (new Processor())->processConfiguration(self::configuration(), [['customer_class' => $customerClass, 'product_class' => Product::class]]);
+        (new Processor())->processConfiguration(self::configuration(), [['user_class' => $userClass, 'product_class' => Product::class]]);
     }
 
-    public function testACustomerClassThatImplementsTheCustomerInterfaceIsAccepted(): void
+    public function test_the_customer_class_setting_is_gone(): void
     {
-        $config = (new Processor())->processConfiguration(self::configuration(), [['customer_class' => User::class, 'product_class' => Product::class]]);
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('customer_class');
 
-        self::assertSame(['GBP', User::class], [$config['currency'], $config['customer_class']]);
+        (new Processor())->processConfiguration(self::configuration(), [['customer_class' => User::class, 'product_class' => Product::class]]);
+    }
+
+    public function test_the_user_class_defaults_to_the_api_components_bundles_user(): void
+    {
+        $builder = self::prepended(['product_class' => Product::class], ['user' => ['class_name' => User::class]]);
+
+        self::assertSame(User::class, self::resolvedTargets($builder)[AbstractUser::class] ?? null);
+    }
+
+    public function test_the_user_class_setting_is_used_before_the_api_components_bundles_user(): void
+    {
+        $other = new class('other', 'other@example.com') extends AbstractUser {
+        };
+
+        $builder = self::prepended(['product_class' => Product::class, 'user_class' => $other::class], ['user' => ['class_name' => User::class]]);
+
+        self::assertSame($other::class, self::resolvedTargets($builder)[AbstractUser::class] ?? null);
+    }
+
+    public function test_a_user_class_from_the_api_components_bundle_must_extend_the_cwa_user(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('The user class "stdClass" must extend Silverback\ApiComponentsBundle\Entity\User\AbstractUser.');
+
+        self::prepended(['product_class' => Product::class], ['user' => ['class_name' => \stdClass::class]]);
+    }
+
+    public function test_the_bundle_needs_a_user_class(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('Set silverback_ecommerce.user_class, or the API Components Bundle\'s user.class_name.');
+
+        self::prepended(['product_class' => Product::class], null);
+    }
+
+    public function test_the_customer_is_the_bundles_own_entity(): void
+    {
+        $builder = self::prepended(['product_class' => Product::class], ['user' => ['class_name' => User::class]]);
+
+        self::assertSame([AbstractUser::class => User::class, AbstractProduct::class => Product::class], self::resolvedTargets($builder));
+        self::assertSame(User::class, self::load([])->getParameter('silverback_ecommerce.user_class'));
     }
 
     /**
@@ -77,26 +121,26 @@ class SilverbackEcommerceBundleTest extends TestCase
         $this->expectException(InvalidConfigurationException::class);
         $this->expectExceptionMessage(\sprintf('The product class "%s" must extend Silverback\EcommerceBundle\Entity\AbstractProduct.', $productClass));
 
-        (new Processor())->processConfiguration(self::configuration(), [['customer_class' => User::class, 'product_class' => $productClass]]);
+        (new Processor())->processConfiguration(self::configuration(), [['product_class' => $productClass]]);
     }
 
     public function test_the_product_class_is_required(): void
     {
         $this->expectException(InvalidConfigurationException::class);
 
-        (new Processor())->processConfiguration(self::configuration(), [['customer_class' => User::class]]);
+        (new Processor())->processConfiguration(self::configuration(), [[]]);
     }
 
     public function test_a_product_class_that_extends_the_abstract_product_is_accepted(): void
     {
-        $config = (new Processor())->processConfiguration(self::configuration(), [['customer_class' => User::class, 'product_class' => Product::class]]);
+        $config = (new Processor())->processConfiguration(self::configuration(), [['product_class' => Product::class]]);
 
         self::assertSame(Product::class, $config['product_class']);
     }
 
     public function testTheSecretsKeyAndTheAppOriginDefaultToEnvironmentVariables(): void
     {
-        $config = (new Processor())->processConfiguration(self::configuration(), [['customer_class' => User::class, 'product_class' => Product::class]]);
+        $config = (new Processor())->processConfiguration(self::configuration(), [['product_class' => Product::class]]);
 
         self::assertSame('%env(default::ECOMMERCE_SECRETS_KEY)%', $config['secrets_key']);
         self::assertArrayNotHasKey('opayo', $config);
@@ -108,12 +152,12 @@ class SilverbackEcommerceBundleTest extends TestCase
     {
         $this->expectException(InvalidConfigurationException::class);
 
-        (new Processor())->processConfiguration(self::configuration(), [['customer_class' => User::class, 'product_class' => Product::class, 'order_number_prefix' => 'SHOP/<script>']]);
+        (new Processor())->processConfiguration(self::configuration(), [['product_class' => Product::class, 'order_number_prefix' => 'SHOP/<script>']]);
     }
 
     public function testApplyingCouponCodesIsLimitedToTenTriesInTenMinutesByDefault(): void
     {
-        $config = (new Processor())->processConfiguration(self::configuration(), [['customer_class' => User::class, 'product_class' => Product::class]]);
+        $config = (new Processor())->processConfiguration(self::configuration(), [['product_class' => Product::class]]);
 
         self::assertSame(['enabled' => true, 'limit' => 10, 'interval' => '10 minutes', 'cache_pool' => 'cache.app'], $config['coupon_rate_limit']);
     }
@@ -122,12 +166,12 @@ class SilverbackEcommerceBundleTest extends TestCase
     {
         $this->expectException(InvalidConfigurationException::class);
 
-        (new Processor())->processConfiguration(self::configuration(), [['customer_class' => User::class, 'product_class' => Product::class, 'coupon_rate_limit' => ['interval' => 'soon']]]);
+        (new Processor())->processConfiguration(self::configuration(), [['product_class' => Product::class, 'coupon_rate_limit' => ['interval' => 'soon']]]);
     }
 
     public function testReceiptsDownloadsAndEmailsHaveDefaults(): void
     {
-        $config = (new Processor())->processConfiguration(self::configuration(), [['customer_class' => User::class, 'product_class' => Product::class]]);
+        $config = (new Processor())->processConfiguration(self::configuration(), [['product_class' => Product::class]]);
 
         self::assertSame(['seller_name' => null, 'seller_address' => [], 'vat_number' => null, 'vat_rate' => 0.0, 'vat_wording' => null, 'page_path' => '/account/orders/{id}/receipt'], $config['receipt']);
         self::assertSame(['storage' => null, 'link_lifetime' => 300, 'page_path' => '/account/orders/{id}'], $config['downloads']);
@@ -139,7 +183,7 @@ class SilverbackEcommerceBundleTest extends TestCase
         $this->expectException(InvalidConfigurationException::class);
         $this->expectExceptionMessage('Unrecognized option "from" under "silverback_ecommerce.emails"');
 
-        (new Processor())->processConfiguration(self::configuration(), [['customer_class' => User::class, 'product_class' => Product::class, 'emails' => ['from' => 'Shop <shop@example.com>']]]);
+        (new Processor())->processConfiguration(self::configuration(), [['product_class' => Product::class, 'emails' => ['from' => 'Shop <shop@example.com>']]]);
     }
 
     /**
@@ -161,14 +205,14 @@ class SilverbackEcommerceBundleTest extends TestCase
     {
         $this->expectException(InvalidConfigurationException::class);
 
-        (new Processor())->processConfiguration(self::configuration(), [['customer_class' => User::class, 'product_class' => Product::class] + $config]);
+        (new Processor())->processConfiguration(self::configuration(), [['product_class' => Product::class] + $config]);
     }
 
     public function testADownloadLinkLastsBetweenTenSecondsAndAnHour(): void
     {
         $this->expectException(InvalidConfigurationException::class);
 
-        (new Processor())->processConfiguration(self::configuration(), [['customer_class' => User::class, 'product_class' => Product::class, 'downloads' => ['link_lifetime' => 7200]]]);
+        (new Processor())->processConfiguration(self::configuration(), [['product_class' => Product::class, 'downloads' => ['link_lifetime' => 7200]]]);
     }
 
     public function testOrderEmailsAreSentUnlessDisabled(): void
@@ -189,9 +233,42 @@ class SilverbackEcommerceBundleTest extends TestCase
         $builder->setParameter('kernel.build_dir', sys_get_temp_dir());
         $extension = (new SilverbackEcommerceBundle())->getContainerExtension();
         \assert(null !== $extension);
-        $extension->load([['customer_class' => User::class, 'product_class' => Product::class] + $config], $builder);
+        $extension->load([['user_class' => User::class, 'product_class' => Product::class] + $config], $builder);
 
         return $builder;
+    }
+
+    /**
+     * @param array<string, mixed>      $config
+     * @param array<string, mixed>|null $apiComponents
+     */
+    private static function prepended(array $config, ?array $apiComponents): ContainerBuilder
+    {
+        $builder = new ContainerBuilder();
+        $extension = (new SilverbackEcommerceBundle())->getContainerExtension();
+        self::assertInstanceOf(PrependExtensionInterface::class, $extension);
+        $builder->registerExtension($extension);
+        $builder->loadFromExtension('silverback_ecommerce', $config);
+        if (null !== $apiComponents) {
+            $builder->registerExtension(self::apiComponentsExtension());
+            $builder->loadFromExtension('silverback_api_components', $apiComponents);
+        }
+        $extension->prepend($builder);
+
+        return $builder;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function resolvedTargets(ContainerBuilder $builder): array
+    {
+        $targets = [];
+        foreach ($builder->getExtensionConfig('doctrine') as $config) {
+            $targets = ($config['orm']['resolve_target_entities'] ?? []) + $targets;
+        }
+
+        return $targets;
     }
 
     private static function configuration(): ConfigurationInterface
@@ -211,17 +288,10 @@ class SilverbackEcommerceBundleTest extends TestCase
         $extension = (new SilverbackEcommerceBundle())->getContainerExtension();
         self::assertInstanceOf(PrependExtensionInterface::class, $extension);
         $builder->registerExtension($extension);
+        $builder->loadFromExtension('silverback_ecommerce', ['user_class' => User::class, 'product_class' => Product::class]);
         if ($withApiComponents) {
-            $builder->registerExtension(new class extends Extension {
-                public function load(array $configs, ContainerBuilder $container): void
-                {
-                }
-
-                public function getAlias(): string
-                {
-                    return 'silverback_api_components';
-                }
-            });
+            $builder->registerExtension(self::apiComponentsExtension());
+            $builder->loadFromExtension('silverback_api_components', ['user' => ['class_name' => User::class]]);
         }
         $extension->prepend($builder);
 
@@ -239,5 +309,19 @@ class SilverbackEcommerceBundleTest extends TestCase
         }
 
         return [$mappings, $paths];
+    }
+
+    private static function apiComponentsExtension(): Extension
+    {
+        return new class extends Extension {
+            public function load(array $configs, ContainerBuilder $container): void
+            {
+            }
+
+            public function getAlias(): string
+            {
+                return 'silverback_api_components';
+            }
+        };
     }
 }

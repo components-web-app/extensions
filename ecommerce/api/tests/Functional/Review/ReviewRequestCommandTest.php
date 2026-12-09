@@ -24,7 +24,6 @@ use Silverback\EcommerceBundle\Model\ReviewRequestState;
 use Silverback\EcommerceBundle\Tests\Functional\Download\DownloadTrait;
 use Silverback\EcommerceBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Catalogue\TestProductLinks;
-use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Entity\User;
 use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Log\TestLogger;
 use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Review\TestReviewRequestSender;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
@@ -188,8 +187,7 @@ class ReviewRequestCommandTest extends FunctionalTestCase
      */
     private static function paid(string $number, string $paidAt, array $skus, OrderState $state = OrderState::Paid, ?ReviewRequestState $review = ReviewRequestState::Pending): void
     {
-        $customer = self::entityManager()->getRepository(User::class)->findOneBy(['username' => 'customer']);
-        \assert($customer instanceof User);
+        $customer = self::customerOf('customer');
         $importer = static::getContainer()->get('test.order_importer');
         \assert($importer instanceof OrderImporter);
         $at = new \DateTimeImmutable($paidAt);

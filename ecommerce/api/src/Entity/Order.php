@@ -31,7 +31,6 @@ use Silverback\EcommerceBundle\Doctrine\OwnOrdersFilter;
 use Silverback\EcommerceBundle\Idempotency\IdempotencyListener;
 use Silverback\EcommerceBundle\Import\OrderSnapshot;
 use Silverback\EcommerceBundle\Model\CheckoutInput;
-use Silverback\EcommerceBundle\Model\CustomerInterface;
 use Silverback\EcommerceBundle\Model\DownloadsGranted;
 use Silverback\EcommerceBundle\Model\EmailSent;
 use Silverback\EcommerceBundle\Model\OrderState;
@@ -208,9 +207,9 @@ class Order
     #[Groups(['order:read'])]
     private string $number;
 
-    #[ORM\ManyToOne(targetEntity: CustomerInterface::class)]
+    #[ORM\ManyToOne(targetEntity: Customer::class)]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
-    private ?CustomerInterface $customer;
+    private ?Customer $customer;
 
     #[ORM\Column(length: 255, nullable: true)]
     #[Groups(['order:read'])]
@@ -325,7 +324,7 @@ class Order
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $reviewRequestedAt = null;
 
-    public function __construct(string $number, CustomerInterface $customer, ?Basket $basket, string $currency, BillingAddress $billingAddress, \DateTimeImmutable $createdAt)
+    public function __construct(string $number, Customer $customer, ?Basket $basket, string $currency, BillingAddress $billingAddress, \DateTimeImmutable $createdAt)
     {
         $this->number = $number;
         $this->customer = $customer;
@@ -427,16 +426,14 @@ class Order
         return $this->number;
     }
 
-    public function getCustomer(): ?CustomerInterface
+    public function getCustomer(): ?Customer
     {
         return $this->customer;
     }
 
     public function belongsTo(?object $user): bool
     {
-        $id = $user instanceof CustomerInterface ? $user->getId() : null;
-
-        return null !== $id && true === $this->customer?->getId()?->equals($id);
+        return true === $this->customer?->isUser($user);
     }
 
     public function getEmail(): ?string

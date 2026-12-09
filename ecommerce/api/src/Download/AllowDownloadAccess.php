@@ -11,12 +11,12 @@
 
 namespace Silverback\EcommerceBundle\Download;
 
+use Silverback\EcommerceBundle\Entity\Customer;
 use Silverback\EcommerceBundle\Entity\DownloadEntitlement;
-use Silverback\EcommerceBundle\Model\CustomerInterface;
 
 final readonly class AllowDownloadAccess implements DownloadAccessCheckerInterface
 {
-    public function check(DownloadEntitlement $entitlement, CustomerInterface $customer): ?string
+    public function check(DownloadEntitlement $entitlement, Customer $customer): ?string
     {
         return null;
     }

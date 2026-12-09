@@ -14,7 +14,7 @@ namespace Silverback\EcommerceBundle\Tests\Functional\TestBundle\Coupon;
 use Silverback\EcommerceBundle\Coupon\CouponUsageInterface;
 use Silverback\EcommerceBundle\Entity\Basket;
 use Silverback\EcommerceBundle\Entity\Coupon;
-use Silverback\EcommerceBundle\Model\CustomerInterface;
+use Silverback\EcommerceBundle\Entity\Customer;
 
 final class TestCouponUsage implements CouponUsageInterface
 {
@@ -51,8 +51,8 @@ final class TestCouponUsage implements CouponUsageInterface
         return (self::$uses[$coupon->getCode()] ?? 0) + $this->orders->countUses($coupon, $ignoring);
     }
 
-    public function countUsesBy(Coupon $coupon, CustomerInterface $customer, ?Basket $ignoring = null): int
+    public function countUsesBy(Coupon $coupon, Customer $customer, ?Basket $ignoring = null): int
     {
-        return (self::$customerUses[$coupon->getCode()][$customer->getUserIdentifier()] ?? 0) + $this->orders->countUsesBy($coupon, $customer, $ignoring);
+        return (self::$customerUses[$coupon->getCode()][$customer->getUser()->getUserIdentifier()] ?? 0) + $this->orders->countUsesBy($coupon, $customer, $ignoring);
     }
 }

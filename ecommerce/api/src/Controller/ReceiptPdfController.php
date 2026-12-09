@@ -55,6 +55,6 @@ final readonly class ReceiptPdfController
     {
         $user = $this->security->getUser();
 
-        return null !== $user && ($order->getCustomer() === $user || $this->security->isGranted('ROLE_ADMIN'));
+        return null !== $user && ($order->belongsTo($user) || $this->security->isGranted('ROLE_ADMIN'));
     }
 }

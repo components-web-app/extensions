@@ -15,6 +15,7 @@ use ApiPlatform\Test\Client;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Silverback\EcommerceBundle\Download\DownloadEntitlements;
 use Silverback\EcommerceBundle\Entity\BillingAddress;
+use Silverback\EcommerceBundle\Entity\Customer;
 use Silverback\EcommerceBundle\Entity\Order;
 use Silverback\EcommerceBundle\Entity\ProductVariant;
 use Silverback\EcommerceBundle\Event\OrderPaidEvent;
@@ -159,7 +160,7 @@ class OrderImporterTest extends FunctionalTestCase
     {
         $this->expectException(\InvalidArgumentException::class);
 
-        new OrderSnapshot('1', new User('ada', 'secret'), 'GBP', new BillingAddress(), new \DateTimeImmutable(), new \DateTimeImmutable(), [new OrderLineSnapshot('sku', 'Title', 'PDF', 100)], state: $state, refundedAt: $refundedAt);
+        new OrderSnapshot('1', new Customer(new User('ada', 'secret')), 'GBP', new BillingAddress(), new \DateTimeImmutable(), new \DateTimeImmutable(), [new OrderLineSnapshot('sku', 'Title', 'PDF', 100)], state: $state, refundedAt: $refundedAt);
     }
 
     private static function catalogue(Client $client): void
@@ -178,8 +179,7 @@ class OrderImporterTest extends FunctionalTestCase
         $address->city = 'London';
         $address->postalCode = 'SW1Y 4LB';
         $address->country = 'GB';
-        $customer = self::entityManager()->getRepository(User::class)->findOneBy(['username' => 'customer']);
-        \assert($customer instanceof User);
+        $customer = self::customerOf('customer');
         $components = $bundle->getComponents()->toArray();
         usort($components, static fn (ProductVariant $a, ProductVariant $b): int => $a->getSku() <=> $b->getSku());
 

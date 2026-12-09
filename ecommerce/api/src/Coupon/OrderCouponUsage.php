@@ -15,8 +15,8 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Silverback\EcommerceBundle\Entity\Basket;
 use Silverback\EcommerceBundle\Entity\Coupon;
+use Silverback\EcommerceBundle\Entity\Customer;
 use Silverback\EcommerceBundle\Entity\Order;
-use Silverback\EcommerceBundle\Model\CustomerInterface;
 use Silverback\EcommerceBundle\Model\OrderState;
 
 /**
@@ -34,12 +34,12 @@ final readonly class OrderCouponUsage implements CouponUsageInterface
         return $this->count($coupon, null, $ignoring);
     }
 
-    public function countUsesBy(Coupon $coupon, CustomerInterface $customer, ?Basket $ignoring = null): int
+    public function countUsesBy(Coupon $coupon, Customer $customer, ?Basket $ignoring = null): int
     {
         return $this->count($coupon, $customer, $ignoring);
     }
 
-    private function count(Coupon $coupon, ?CustomerInterface $customer, ?Basket $ignoring): int
+    private function count(Coupon $coupon, ?Customer $customer, ?Basket $ignoring): int
     {
         if (null === $coupon->getId()) {
             return 0;

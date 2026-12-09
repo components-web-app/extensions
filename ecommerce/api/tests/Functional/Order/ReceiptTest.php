@@ -117,7 +117,7 @@ class ReceiptTest extends FunctionalTestCase
         $manager = static::getContainer()->get('doctrine')->getManager();
         $stored = $manager->getRepository(Order::class)->findOneBy(['number' => $order['number']]);
         self::assertInstanceOf(Order::class, $stored);
-        $customer = $stored->getCustomer();
+        $customer = $stored->getCustomer()?->getUser();
         self::assertInstanceOf(User::class, $customer);
         $customer->setEmailAddress('renamed@example.com');
         $later = new ReceiptFactory('New Owner Ltd', ['2 New Street'], 'GB999999999', 'VAT: standard rate', 20.0);

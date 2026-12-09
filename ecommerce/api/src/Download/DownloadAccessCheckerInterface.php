@@ -11,8 +11,8 @@
 
 namespace Silverback\EcommerceBundle\Download;
 
+use Silverback\EcommerceBundle\Entity\Customer;
 use Silverback\EcommerceBundle\Entity\DownloadEntitlement;
-use Silverback\EcommerceBundle\Model\CustomerInterface;
 
 /**
  * Asked before a download link is issued to the entitlement's own customer, for example to require a verified email
@@ -23,5 +23,5 @@ interface DownloadAccessCheckerInterface
     /**
      * @return string|null null to allow the link, or the reason it is refused, which is shown to the customer
      */
-    public function check(DownloadEntitlement $entitlement, CustomerInterface $customer): ?string;
+    public function check(DownloadEntitlement $entitlement, Customer $customer): ?string;
 }

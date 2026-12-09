@@ -12,41 +12,78 @@
 namespace Silverback\EcommerceBundle\Customer;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Silverback\EcommerceBundle\Model\CustomerInterface;
+use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
+use Silverback\EcommerceBundle\Entity\Customer;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Contracts\Service\ResetInterface;
 
 /**
- * The firewall's user may have been loaded by another entity manager or rebuilt from a token, so baskets and orders are
- * given this entity manager's copy of it.
+ * Finds the customer of the signed-in user, or of any user of the user_class setting. get() and of() create one, to be
+ * saved with the caller's next flush; find() never does. The firewall's user may have been loaded by another entity
+ * manager or rebuilt from a token, so it is looked up by its id.
  */
-final readonly class CurrentCustomer
+final class CurrentCustomer implements ResetInterface
 {
+    /** @var array<string, Customer> */
+    private array $created = [];
+
+    /**
+     * @param class-string<AbstractUser> $userClass
+     */
     public function __construct(
-        private Security $security,
-        private EntityManagerInterface $entityManager,
+        private readonly Security $security,
+        private readonly EntityManagerInterface $entityManager,
+        private readonly string $userClass,
     ) {
     }
 
-    public function get(): ?CustomerInterface
+    public function get(): ?Customer
     {
-        return $this->managed($this->security->getUser());
+        return $this->of($this->security->getUser());
     }
 
-    public function managed(mixed $user): ?CustomerInterface
+    public function find(): ?Customer
     {
-        if (!$user instanceof CustomerInterface) {
-            return null;
-        }
-        if ($this->entityManager->contains($user)) {
-            return $user;
-        }
-        $metadata = $this->entityManager->getClassMetadata($user::class);
-        $identifier = $metadata->getIdentifierValues($user);
-        if ([] === $identifier) {
-            return null;
-        }
-        $customer = $this->entityManager->find($metadata->getName(), $identifier);
+        return $this->lookUp($this->security->getUser(), false);
+    }
 
-        return $customer instanceof CustomerInterface ? $customer : null;
+    public function of(mixed $user): ?Customer
+    {
+        return $this->lookUp($user, true);
+    }
+
+    public function reset(): void
+    {
+        $this->created = [];
+    }
+
+    private function lookUp(mixed $user, bool $create): ?Customer
+    {
+        if (!$user instanceof $this->userClass || !$user instanceof AbstractUser) {
+            return null;
+        }
+        $id = $user->getId();
+        if (null === $id) {
+            return null;
+        }
+        $key = $id->toString();
+        $created = $this->created[$key] ?? null;
+        if (null !== $created && $this->entityManager->contains($created)) {
+            return $created;
+        }
+        unset($this->created[$key]);
+
+        $customer = $this->entityManager->getRepository(Customer::class)->findOneBy(['user' => $id]);
+        if (null !== $customer || !$create) {
+            return $customer;
+        }
+        $managed = $this->entityManager->contains($user) ? $user : $this->entityManager->find($this->userClass, $id);
+        if (!$managed instanceof AbstractUser) {
+            return null;
+        }
+        $customer = new Customer($managed);
+        $this->entityManager->persist($customer);
+
+        return $this->created[$key] = $customer;
     }
 }

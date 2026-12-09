@@ -20,7 +20,6 @@ use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\QueryParameter;
 use Doctrine\ORM\Mapping as ORM;
 use Silverback\ApiComponentsBundle\Entity\Utility\IdTrait;
-use Silverback\EcommerceBundle\Model\CustomerInterface;
 use Silverback\EcommerceBundle\Model\DownloadLink;
 use Silverback\EcommerceBundle\State\DownloadLinkProcessor;
 use Symfony\Component\Serializer\Attribute\Groups;
@@ -83,9 +82,9 @@ class DownloadEntitlement
 
     public const string ORDER_DOWNLOADS = 'ecommerce_order_downloads';
 
-    #[ORM\ManyToOne(targetEntity: CustomerInterface::class)]
+    #[ORM\ManyToOne(targetEntity: Customer::class)]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
-    private CustomerInterface $customer;
+    private Customer $customer;
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
@@ -124,7 +123,7 @@ class DownloadEntitlement
     #[Groups(['download:read'])]
     private ?\DateTimeImmutable $lastDownloadedAt = null;
 
-    public function __construct(Order $order, CustomerInterface $customer, ProductVariant $variant, string $sku, string $title, string $format, \DateTimeImmutable $grantedAt)
+    public function __construct(Order $order, Customer $customer, ProductVariant $variant, string $sku, string $title, string $format, \DateTimeImmutable $grantedAt)
     {
         $this->order = $order;
         $this->customer = $customer;
@@ -135,16 +134,14 @@ class DownloadEntitlement
         $this->grantedAt = $grantedAt;
     }
 
-    public function getCustomer(): CustomerInterface
+    public function getCustomer(): Customer
     {
         return $this->customer;
     }
 
     public function belongsTo(?object $user): bool
     {
-        $id = $user instanceof CustomerInterface ? $user->getId() : null;
-
-        return null !== $id && true === $this->customer->getId()?->equals($id);
+        return $this->customer->isUser($user);
     }
 
     public function getOrder(): Order

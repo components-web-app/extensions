@@ -11,7 +11,7 @@
 
 namespace Silverback\EcommerceBundle\Review;
 
-use Silverback\EcommerceBundle\Model\CustomerInterface;
+use Silverback\EcommerceBundle\Entity\Customer;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\RateLimiter\RateLimit;
@@ -31,11 +31,11 @@ final readonly class ReviewRateLimiter
     ) {
     }
 
-    public function consume(CustomerInterface $customer): void
+    public function consume(Customer $customer): void
     {
         $limits = [];
         if (null !== $this->perCustomer) {
-            $limits[] = $this->perCustomer->create((string) ($customer->getId() ?? $customer->getUserIdentifier()))->consume();
+            $limits[] = $this->perCustomer->create((string) ($customer->getId() ?? $customer->getUser()->getUserIdentifier()))->consume();
         }
         $ip = $this->requestStack->getMainRequest()?->getClientIp();
         if (null !== $this->perClient && null !== $ip) {

@@ -13,7 +13,7 @@ namespace Silverback\EcommerceBundle\Import;
 
 use Silverback\EcommerceBundle\Entity\BillingAddress;
 use Silverback\EcommerceBundle\Entity\Coupon;
-use Silverback\EcommerceBundle\Model\CustomerInterface;
+use Silverback\EcommerceBundle\Entity\Customer;
 use Silverback\EcommerceBundle\Model\OrderState;
 use Silverback\EcommerceBundle\Model\ReviewRequestState;
 
@@ -31,7 +31,7 @@ final readonly class OrderSnapshot
      */
     public function __construct(
         public string $number,
-        public CustomerInterface $customer,
+        public Customer $customer,
         public string $currency,
         public BillingAddress $billingAddress,
         public \DateTimeImmutable $createdAt,

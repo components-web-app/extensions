@@ -15,7 +15,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use Silverback\EcommerceBundle\Customer\CurrentCustomer;
 use Silverback\EcommerceBundle\Entity\Basket;
-use Silverback\EcommerceBundle\Model\CustomerInterface;
+use Silverback\EcommerceBundle\Entity\Customer;
 
 final readonly class BasketOwner
 {
@@ -26,7 +26,7 @@ final readonly class BasketOwner
     ) {
     }
 
-    public function customer(): ?CustomerInterface
+    public function customer(): ?Customer
     {
         return $this->currentCustomer->get();
     }

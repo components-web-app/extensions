@@ -12,14 +12,15 @@
 namespace Silverback\EcommerceBundle;
 
 use League\Flysystem\FilesystemOperator;
+use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
 use Silverback\EcommerceBundle\Controller\DownloadController;
 use Silverback\EcommerceBundle\Coupon\CouponAttemptLimiter;
+use Silverback\EcommerceBundle\Customer\CurrentCustomer;
 use Silverback\EcommerceBundle\DependencyInjection\EmailContextPass;
 use Silverback\EcommerceBundle\Entity\AbstractProduct;
 use Silverback\EcommerceBundle\Entity\Order;
 use Silverback\EcommerceBundle\Entity\Payment;
 use Silverback\EcommerceBundle\EventListener\OrderEmailListener;
-use Silverback\EcommerceBundle\Model\CustomerInterface;
 use Silverback\EcommerceBundle\Model\OrderState;
 use Silverback\EcommerceBundle\Model\PaymentStatus;
 use Silverback\EcommerceBundle\Payment\AppOrigin;
@@ -29,6 +30,7 @@ use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+use function Symfony\Component\DependencyInjection\Loader\Configurator\param;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ServicesConfigurator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
@@ -60,14 +62,13 @@ class SilverbackEcommerceBundle extends AbstractBundle
                         ->thenInvalid('The currency must be an ISO 4217 code, such as GBP.')
                     ->end()
                 ->end()
-                ->scalarNode('customer_class')
-                    ->isRequired()
-                    ->cannotBeEmpty()
-                    ->info(sprintf('The entity class of the site\'s user, which implements %s.', CustomerInterface::class))
+                ->scalarNode('user_class')
+                    ->defaultNull()
+                    ->info(\sprintf('The site\'s user entity, which extends %s. Defaults to the API Components Bundle\'s user.class_name.', AbstractUser::class))
                     ->validate()
-                        ->ifTrue(static fn (string $class): bool => !is_a($class, CustomerInterface::class, true))
-                        ->then(static function (string $class): never {
-                            throw new InvalidConfigurationException(\sprintf('The customer class "%s" must implement %s.', $class, CustomerInterface::class));
+                        ->ifTrue(static fn (mixed $class): bool => null !== $class && !self::isUserClass($class))
+                        ->then(static function (mixed $class): never {
+                            throw self::invalidUserClass($class);
                         })
                     ->end()
                 ->end()
@@ -198,9 +199,10 @@ class SilverbackEcommerceBundle extends AbstractBundle
 
     public function prependExtension(ContainerConfigurator $container, ContainerBuilder $builder): void
     {
-        $targets = [];
+        $userClass = self::userClass($builder);
+        $builder->prependExtensionConfig($this->extensionAlias, ['user_class' => $userClass]);
+        $targets = [AbstractUser::class => $userClass];
         foreach ($builder->getExtensionConfig($this->extensionAlias) as $config) {
-            $targets[CustomerInterface::class] = $config['customer_class'] ?? $targets[CustomerInterface::class] ?? null;
             $targets[AbstractProduct::class] = $config['product_class'] ?? $targets[AbstractProduct::class] ?? null;
         }
 
@@ -244,12 +246,13 @@ class SilverbackEcommerceBundle extends AbstractBundle
     }
 
     /**
-     * @param array{currency: string, customer_class: class-string<CustomerInterface>, product_class: class-string<AbstractProduct>, order_number_prefix: string, app_origin: string, order: array{unpaid_lifetime: int}, checkout: array{require_immediate_access_consent: bool, require_terms_acceptance: bool}, payment: array{reconcile_after: int, abandon_after: int, return_path: string}, coupon_rate_limit: array{enabled: bool, limit: int, interval: string, cache_pool: string}, review_rate_limit: array{enabled: bool, limit: int, interval: string, cache_pool: string}, receipt: array{seller_name: ?string, seller_address: list<string>, vat_number: ?string, vat_rate: float, vat_wording: ?string, page_path: string}, downloads: array{storage: ?string, link_lifetime: int, page_path: string}, emails: array{enabled: bool, admin_recipients: list<string>}, secrets_key: ?string, reports: array{timezone: string}} $config
+     * @param array{currency: string, user_class: class-string<AbstractUser>, product_class: class-string<AbstractProduct>, order_number_prefix: string, app_origin: string, order: array{unpaid_lifetime: int}, checkout: array{require_immediate_access_consent: bool, require_terms_acceptance: bool}, payment: array{reconcile_after: int, abandon_after: int, return_path: string}, coupon_rate_limit: array{enabled: bool, limit: int, interval: string, cache_pool: string}, review_rate_limit: array{enabled: bool, limit: int, interval: string, cache_pool: string}, receipt: array{seller_name: ?string, seller_address: list<string>, vat_number: ?string, vat_rate: float, vat_wording: ?string, page_path: string}, downloads: array{storage: ?string, link_lifetime: int, page_path: string}, emails: array{enabled: bool, admin_recipients: list<string>}, secrets_key: ?string, reports: array{timezone: string}} $config
      */
     public function loadExtension(array $config, ContainerConfigurator $container, ContainerBuilder $builder): void
     {
         $container->parameters()
             ->set('silverback_ecommerce.currency', $config['currency'])
+            ->set('silverback_ecommerce.user_class', $config['user_class'])
             ->set('silverback_ecommerce.product_class', $config['product_class'])
             ->set('silverback_ecommerce.order_number_prefix', $config['order_number_prefix'])
             ->set('silverback_ecommerce.order.unpaid_lifetime', $config['order']['unpaid_lifetime'])
@@ -280,9 +283,42 @@ class SilverbackEcommerceBundle extends AbstractBundle
             $services->remove(OrderEmailListener::class);
         }
         $services->get(AppOrigin::class)->arg('$origin', $config['app_origin']);
+        $services->get(CurrentCustomer::class)->arg('$userClass', param('silverback_ecommerce.user_class'));
 
         $this->loadCouponRateLimit($config['coupon_rate_limit'], $services);
         $this->loadReviewRateLimit($config['review_rate_limit'], $services);
+    }
+
+    /**
+     * @return class-string<AbstractUser>
+     */
+    private static function userClass(ContainerBuilder $builder): string
+    {
+        $class = null;
+        foreach ($builder->getExtensionConfig('silverback_api_components') as $config) {
+            $class = $config['user']['class_name'] ?? $class;
+        }
+        foreach ($builder->getExtensionConfig('silverback_ecommerce') as $config) {
+            $class = $config['user_class'] ?? $class;
+        }
+        if (null === $class) {
+            throw new InvalidConfigurationException('Set silverback_ecommerce.user_class, or the API Components Bundle\'s user.class_name.');
+        }
+        if (!self::isUserClass($class)) {
+            throw self::invalidUserClass($class);
+        }
+
+        return $class;
+    }
+
+    private static function isUserClass(mixed $class): bool
+    {
+        return \is_string($class) && is_a($class, AbstractUser::class, true);
+    }
+
+    private static function invalidUserClass(mixed $class): InvalidConfigurationException
+    {
+        return new InvalidConfigurationException(\sprintf('The user class "%s" must extend %s.', \is_scalar($class) ? $class : get_debug_type($class), AbstractUser::class));
     }
 
     /**

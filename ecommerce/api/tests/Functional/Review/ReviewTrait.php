@@ -13,10 +13,9 @@ namespace Silverback\EcommerceBundle\Tests\Functional\Review;
 
 use ApiPlatform\Test\Client;
 use Doctrine\ORM\EntityManagerInterface;
-use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Entity\Product;
 use Silverback\EcommerceBundle\Entity\ProductReview;
 use Silverback\EcommerceBundle\Model\ReviewStatus;
-use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Entity\User;
+use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Entity\Product;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 trait ReviewTrait
@@ -53,8 +52,8 @@ trait ReviewTrait
         $manager = self::reviewManager();
         $entity = $manager->find(Product::class, basename($product['@id']));
         \assert($entity instanceof Product);
-        $user = null === $author ? null : $manager->getRepository(User::class)->findOneBy(['username' => $author]);
-        $review = new ProductReview($entity, $user, $rating, $title, 'A comment.', 'Reader', new \DateTimeImmutable($createdAt));
+        $customer = null === $author ? null : self::customerOf($author);
+        $review = new ProductReview($entity, $customer, $rating, $title, 'A comment.', 'Reader', new \DateTimeImmutable($createdAt));
         $review->setStatus($status);
         $manager->persist($review);
         $manager->flush();

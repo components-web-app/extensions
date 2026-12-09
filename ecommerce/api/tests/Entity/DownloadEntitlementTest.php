@@ -14,6 +14,7 @@ namespace Silverback\EcommerceBundle\Tests\Entity;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 use Silverback\EcommerceBundle\Entity\BillingAddress;
+use Silverback\EcommerceBundle\Entity\Customer;
 use Silverback\EcommerceBundle\Entity\DownloadEntitlement;
 use Silverback\EcommerceBundle\Entity\Order;
 use Silverback\EcommerceBundle\Entity\ProductVariant;
@@ -34,8 +35,9 @@ class DownloadEntitlementTest extends TestCase
         self::assertFalse($entitlement->belongsTo(null));
     }
 
-    private static function entitlementFor(User $customer): DownloadEntitlement
+    private static function entitlementFor(User $user): DownloadEntitlement
     {
+        $customer = new Customer($user);
         $order = new Order('1', $customer, null, 'GBP', new BillingAddress(), new \DateTimeImmutable());
 
         return new DownloadEntitlement($order, $customer, new ProductVariant(), 'sku', 'Title', 'PDF', new \DateTimeImmutable());

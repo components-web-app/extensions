@@ -15,8 +15,9 @@ use PHPUnit\Framework\TestCase;
 use Silverback\EcommerceBundle\Entity\Basket;
 use Silverback\EcommerceBundle\Entity\BasketLine;
 use Silverback\EcommerceBundle\Entity\Coupon;
+use Silverback\EcommerceBundle\Entity\Customer;
 use Silverback\EcommerceBundle\Entity\ProductVariant;
-use Silverback\EcommerceBundle\Model\CustomerInterface;
+use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Entity\User;
 
 class BasketTest extends TestCase
 {
@@ -95,7 +96,7 @@ class BasketTest extends TestCase
     {
         $basket = new Basket('GBP');
         $basket->setTokenHash('hash');
-        $customer = self::createStub(CustomerInterface::class);
+        $customer = new Customer(new User('ada', 'secret'));
 
         $basket->assignTo($customer);
 

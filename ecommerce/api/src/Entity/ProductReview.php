@@ -24,7 +24,6 @@ use ApiPlatform\Metadata\QueryParameter;
 use Doctrine\ORM\Mapping as ORM;
 use Silverback\ApiComponentsBundle\Entity\Utility\IdTrait;
 use Silverback\EcommerceBundle\Doctrine\ReviewProductFilter;
-use Silverback\EcommerceBundle\Model\CustomerInterface;
 use Silverback\EcommerceBundle\Model\ReviewStatus;
 use Silverback\EcommerceBundle\State\ModerateReviewProcessor;
 use Silverback\EcommerceBundle\State\ReviewPostProcessor;
@@ -110,9 +109,9 @@ class ProductReview
     #[Groups(['product_review:read', 'product_review:create'])]
     private ?AbstractProduct $product;
 
-    #[ORM\ManyToOne(targetEntity: CustomerInterface::class)]
+    #[ORM\ManyToOne(targetEntity: Customer::class)]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
-    private ?CustomerInterface $author;
+    private ?Customer $author;
 
     #[ORM\Column(type: 'smallint')]
     #[Assert\Range(notInRangeMessage: 'Choose a rating from 1 to 5 stars.', min: 1, max: 5)]
@@ -145,7 +144,7 @@ class ProductReview
     #[Groups(['product_review:read'])]
     private \DateTimeImmutable $createdAt;
 
-    public function __construct(?AbstractProduct $product = null, ?CustomerInterface $author = null, int $rating = 0, string $title = '', string $comment = '', string $authorName = '', ?\DateTimeImmutable $createdAt = null)
+    public function __construct(?AbstractProduct $product = null, ?Customer $author = null, int $rating = 0, string $title = '', string $comment = '', string $authorName = '', ?\DateTimeImmutable $createdAt = null)
     {
         $this->product = $product;
         $this->author = $author;
@@ -166,7 +165,7 @@ class ProductReview
         $this->product = $product;
     }
 
-    public function getAuthor(): ?CustomerInterface
+    public function getAuthor(): ?Customer
     {
         return $this->author;
     }

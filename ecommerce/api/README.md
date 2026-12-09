@@ -27,12 +27,19 @@ class BookPageData extends AbstractProduct
 }
 ```
 
-The site's user entity implements `Silverback\EcommerceBundle\Model\CustomerInterface` (a CWA user already has its
-`getId()` and `getEmailAddress()`) and is named in the config. The container fails to build if the class does not implement it.
+The shop keeps its own customer, `Silverback\EcommerceBundle\Entity\Customer` (table `ecommerce_customer`), linked
+one-to-one to the site's CWA user (`user_id`, unique, deleted with the user). Baskets, orders, saved addresses, downloads
+and reviews belong to the customer, and the site's user needs nothing from the bundle. The user class is the API
+Components Bundle's `user.class_name`, or `user_class` when it is set; either must extend
+`Silverback\ApiComponentsBundle\Entity\User\AbstractUser`, or the container fails to build. A signed-in user's customer is
+created the first time they need one: their first basket, checkout, saved address or review, or signing in with a guest
+basket. Reading orders or downloads creates none. `Customer\CurrentCustomer` finds the signed-in user's (`get()`
+creates it, `find()` does not), and `of($user)` any user's, for imports; a created customer is saved with the next flush.
+The customer is never serialised.
 ```yaml
 silverback_ecommerce:
     currency: GBP
-    customer_class: App\Entity\User
+    # user_class: App\Entity\User            # the default: the API Components Bundle's user.class_name
     product_class: App\Entity\BookPageData
     order_number_prefix: SHOP-                 # SHOP-000001, SHOP-000002, ...
     app_origin: '%env(ECOMMERCE_APP_ORIGIN)%'  # the default: the front end's origin, such as https://example.com
@@ -510,7 +517,7 @@ For admins only (403 for anyone else, 401 without credentials):
 
 ## Importing orders
 `Silverback\EcommerceBundle\Import\OrderImporter` brings settled orders over from another shop. Describe each with an
-`OrderSnapshot` of the values it was sold with: `number`, `customer`, `currency`, `billingAddress`, `createdAt`, `paidAt`,
+`OrderSnapshot` of the values it was sold with: `number`, `customer` (a `Customer`, from `CurrentCustomer::of($user)`), `currency`, `billingAddress`, `createdAt`, `paidAt`,
 `state` (`paid`, or `refunded` with `refundedAt`), optional `email` (the customer's by default), `couponCode` and
 `coupon`, `reviewRequest` (default `skipped`, so an imported order is never asked for a review; `sent` or `pending`), a list of `OrderLineSnapshot` (`sku`, `title`, `format`, `unitPrice`, `quantity`, `discount`, optional
 `variant` and, for a bundle line, a list of `AllocationSnapshot` with `sku`, `title`, `format`, `weight` and optional
@@ -518,7 +525,7 @@ For admins only (403 for anyone else, 401 without credentials):
 `completedAt`, `transactionId`, `statusDetail`, `cardType` and `lastFourDigits`).
 ```php
 $order = $importer->import(new OrderSnapshot(
-    number: 'OLD-1001', customer: $user, currency: 'GBP', billingAddress: $address,
+    number: 'OLD-1001', customer: $currentCustomer->of($user), currency: 'GBP', billingAddress: $address,
     createdAt: $placedAt, paidAt: $paidAt,
     lines: [new OrderLineSnapshot('book-pdf', 'The Book', 'PDF', 1299, variant: $variant)],
     payment: new PaymentSnapshot('old_shop', $paidAt),
@@ -627,9 +634,9 @@ These are dispatched after the change is committed. A listener that fails is log
 - `PaymentAlertEvent` (the payment, and the reason `amount_mismatch`, `late_success_refunded`,
   `late_success_not_refunded` or `outcome_unknown_abandoned`): the bundle emails the admin recipients.
 
-- `NewsletterPreferenceChangedEvent`, for a customer class that implements `Model\NewsletterSubscriberInterface`
-  (`isSubscribedToNewsletter()`): dispatched after a flush that subscribes a customer (a new one included), unsubscribes
-  one, or changes a subscriber's email address. It has the `customer`, the `change` (`subscribed`, `unsubscribed` or
+- `NewsletterPreferenceChangedEvent`, for a user class that implements `Model\NewsletterSubscriberInterface`
+  (`getEmailAddress()`, which a CWA user has, and `isSubscribedToNewsletter()`): dispatched after a flush that subscribes a user (a new one included), unsubscribes
+  one, or changes a subscriber's email address. It has the user as `customer`, the `change` (`subscribed`, `unsubscribed` or
   `email_changed`), the `emailAddress`, the `previousEmailAddress` when the address changed in the same flush, and
   `subscribed` and `wasSubscribed`. A mailing list keyed by email removes `previousEmailAddress` and adds
   `emailAddress`. `Customer\NewsletterPreferenceTracker::suspend($callback)` saves changes without the event, for
@@ -650,6 +657,51 @@ When the API Components Bundle is registered, the bundle also maps three of its 
 They are plain components (`/component/ecommerce_baskets` and so on, CWA's own access rules) that `@cwa/nuxt-ecommerce`
 renders with its components of the same names (its `cwaPages` option). Without the API Components Bundle they are not
 mapped, so the bundle runs on its own. The site makes the pages and the migration for the tables.
+
+## Upgrading
+
+### To the bundle's own customer
+In development versions before 0.1.0-alpha.1 the site's user was the customer: it implemented `Model\CustomerInterface`, was named in
+`customer_class`, and the shop's tables pointed at the user table. Both are gone. To move a site:
+
+1. Remove `customer_class` from `config/packages/silverback_ecommerce.yaml` (set `user_class` only if the user class is
+   not the API Components Bundle's `user.class_name`), and `implements CustomerInterface` from the user. A user that
+   implements `NewsletterSubscriberInterface` keeps it.
+2. Give `OrderSnapshot`, `CouponUsageInterface::countUsesBy()` and `DownloadAccessCheckerInterface::check()` a
+   `Customer` where they had the user (`CurrentCustomer::of($user)`), and read the user through
+   `Order::getCustomer()?->getUser()`.
+3. Run `bin/console doctrine:migrations:diff`. On PostgreSQL it creates `ecommerce_customer`, then drops and re-adds the
+   foreign key of `ecommerce_order.customer_id`, `ecommerce_basket.customer_id`, `ecommerce_customer_address.customer_id`,
+   `ecommerce_download_entitlement.customer_id` and `ecommerce_product_review.author_id` to point at it:
+   ```sql
+   CREATE TABLE ecommerce_customer (created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, id UUID NOT NULL, user_id UUID NOT NULL, PRIMARY KEY (id));
+   CREATE UNIQUE INDEX UNIQ_1A4CDEBCA76ED395 ON ecommerce_customer (user_id);
+   ALTER TABLE ecommerce_customer ADD CONSTRAINT FK_1A4CDEBCA76ED395 FOREIGN KEY (user_id) REFERENCES "user" (id) ON DELETE CASCADE NOT DEFERRABLE;
+   ALTER TABLE ecommerce_order DROP CONSTRAINT fk_f24ad5159395c3f3;
+   ALTER TABLE ecommerce_order ADD CONSTRAINT FK_F24AD5159395C3F3 FOREIGN KEY (customer_id) REFERENCES ecommerce_customer (id) ON DELETE SET NULL NOT DEFERRABLE;
+   -- and the same for ecommerce_basket, ecommerce_product_review, ecommerce_download_entitlement and ecommerce_customer_address
+   ```
+4. Add one statement to that migration, after the `ecommerce_customer` table and its constraint and before the first
+   `DROP CONSTRAINT`. It gives every user with shop data a customer with **the user's own id**, so the existing
+   `customer_id` and `author_id` values stay valid as they are and no other row is rewritten:
+   ```sql
+   INSERT INTO ecommerce_customer (id, user_id, created_at)
+   SELECT u.id, u.id, u.created_at FROM "user" u
+   WHERE u.id IN (
+       SELECT customer_id FROM ecommerce_order
+       UNION SELECT customer_id FROM ecommerce_basket
+       UNION SELECT customer_id FROM ecommerce_customer_address
+       UNION SELECT customer_id FROM ecommerce_download_entitlement
+       UNION SELECT author_id FROM ecommerce_product_review
+   );
+   ```
+   Use the site's user table name (`"user"` above; on MySQL or MariaDB quote it with backticks). Without this
+   statement the first re-added foreign key fails on the existing rows. Users with no shop data get their customer when
+   they first need one.
+5. Its `down()` drops the five foreign keys, re-adds them against the user table, and drops `ecommerce_customer`: the
+   ids are the users', so nothing else changes back.
+
+Download links signed before the upgrade name the user's id, which is now their customer's, so they keep working.
 
 ## Tests
 ```bash

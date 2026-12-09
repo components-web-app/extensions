@@ -16,16 +16,15 @@ use ApiPlatform\Doctrine\Orm\Extension\QueryItemExtensionInterface;
 use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
 use ApiPlatform\Metadata\Operation;
 use Doctrine\ORM\QueryBuilder;
+use Silverback\EcommerceBundle\Customer\CurrentCustomer;
 use Silverback\EcommerceBundle\Entity\CustomerAddress;
-use Silverback\EcommerceBundle\Model\CustomerInterface;
-use Symfony\Bundle\SecurityBundle\Security;
 
 /**
  * A customer's address book is theirs alone: admins see only their own too.
  */
 final readonly class CustomerAddressOwnerExtension implements QueryCollectionExtensionInterface, QueryItemExtensionInterface
 {
-    public function __construct(private Security $security)
+    public function __construct(private CurrentCustomer $customers)
     {
     }
 
@@ -45,13 +44,13 @@ final readonly class CustomerAddressOwnerExtension implements QueryCollectionExt
             return;
         }
         $alias = $queryBuilder->getRootAliases()[0];
-        $user = $this->security->getUser();
-        if (!$user instanceof CustomerInterface) {
+        $customer = $this->customers->find();
+        if (null === $customer) {
             $queryBuilder->andWhere('1 = 0');
 
             return;
         }
         $parameter = $queryNameGenerator->generateParameterName('address_customer');
-        $queryBuilder->andWhere(\sprintf('%s.customer = :%s', $alias, $parameter))->setParameter($parameter, $user);
+        $queryBuilder->andWhere(\sprintf('%s.customer = :%s', $alias, $parameter))->setParameter($parameter, $customer);
     }
 }

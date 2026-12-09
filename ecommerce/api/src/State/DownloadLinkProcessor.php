@@ -36,8 +36,8 @@ final readonly class DownloadLinkProcessor implements ProcessorInterface
     public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): DownloadLink
     {
         $entitlement = $context['read_data'] ?? $data;
-        $customer = $this->customers->get();
-        if (!$entitlement instanceof DownloadEntitlement || null === $customer || !$entitlement->belongsTo($customer) || $entitlement->isRevoked()) {
+        $customer = $this->customers->find();
+        if (!$entitlement instanceof DownloadEntitlement || null === $customer || !$entitlement->belongsTo($customer->getUser()) || $entitlement->isRevoked()) {
             throw new NotFoundHttpException('Not Found');
         }
         $refusal = $this->access->check($entitlement, $customer);

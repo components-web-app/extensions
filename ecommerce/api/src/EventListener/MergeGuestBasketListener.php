@@ -16,7 +16,6 @@ use Silverback\EcommerceBundle\Basket\BasketToken;
 use Silverback\EcommerceBundle\Checkout\BasketChangeHandler;
 use Silverback\EcommerceBundle\Customer\CurrentCustomer;
 use Silverback\EcommerceBundle\Entity\Basket;
-use Silverback\EcommerceBundle\Model\CustomerInterface;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\Security\Http\Event\LoginSuccessEvent;
 
@@ -35,8 +34,8 @@ final readonly class MergeGuestBasketListener
     {
         $request = $event->getRequest();
         $tokenHash = $this->token->hashFromRequest($request);
-        $customer = null === $tokenHash ? null : $this->currentCustomer->managed($event->getUser());
-        if (!$customer instanceof CustomerInterface) {
+        $customer = null === $tokenHash ? null : $this->currentCustomer->of($event->getUser());
+        if (null === $customer) {
             return;
         }
 

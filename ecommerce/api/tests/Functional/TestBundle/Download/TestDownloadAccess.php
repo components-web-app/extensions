@@ -12,8 +12,8 @@
 namespace Silverback\EcommerceBundle\Tests\Functional\TestBundle\Download;
 
 use Silverback\EcommerceBundle\Download\DownloadAccessCheckerInterface;
+use Silverback\EcommerceBundle\Entity\Customer;
 use Silverback\EcommerceBundle\Entity\DownloadEntitlement;
-use Silverback\EcommerceBundle\Model\CustomerInterface;
 
 final class TestDownloadAccess implements DownloadAccessCheckerInterface
 {
@@ -43,9 +43,9 @@ final class TestDownloadAccess implements DownloadAccessCheckerInterface
         self::$checked = [];
     }
 
-    public function check(DownloadEntitlement $entitlement, CustomerInterface $customer): ?string
+    public function check(DownloadEntitlement $entitlement, Customer $customer): ?string
     {
-        self::$checked[] = [$entitlement->getSku(), $customer->getUserIdentifier()];
+        self::$checked[] = [$entitlement->getSku(), $customer->getUser()->getUserIdentifier()];
 
         return self::$refusal;
     }
