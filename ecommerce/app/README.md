@@ -396,12 +396,14 @@ never a route name. They are built from the CWA admin kit (`CwaAdminList`, `useC
   reference) and its downloads (`GET /orders/{id}/downloads`: granted, download count, last downloaded, revoked). A
   paid order can have its confirmation email resent (`POST /orders/{id}/confirmation-email`), its missing downloads
   granted (`POST /orders/{id}/downloads/regrant`) and, after a confirm, be refunded (`POST /orders/{id}/refund`).
-  The gateway and reference show once the API serialises them for admins.
+  The gateway and reference show once the API serialises them for admins. In its tables, SKUs, amounts, dates,
+  statuses and references never wrap, a payment's gateway message and a refund's private note show on a line under it,
+  and on a narrow screen each row stacks into label and value pairs. Refund amounts take the order's currency sign.
 - **Coupons** (`/_cwa/coupons`): the coupons from `GET /coupons` with their discount, minimum, window and whether
   they are live, scheduled or ended, searched by code and sorted by code or end date. Create, edit and delete a
   coupon: code, percentage or fixed amount, minimum subtotal, the variants it is limited to, the total and
   per-customer usage limits, and the start and end. Amounts are typed in major units (`5.00`) and saved in minor
-  units; an empty limit means no limit. The API's 422s show on their fields.
+  units, after the shop's currency sign; an empty limit means no limit. The API's 422s show on their fields.
   Each variant is named by its product's title, read from the product's own IRI.
 - **Payment methods** (`/_cwa/ecommerce/payment-methods`): the methods from `GET /payment_methods` in their checkout
   order, with their name, code, kind, gateway, position and whether they are enabled, searched by name and sorted by
@@ -427,9 +429,10 @@ never a route name. They are built from the CWA admin kit (`CwaAdminList`, `useC
   edits its title and page.
 - **Formats and prices** (the page-data dialog's `formats` tab, for the same types): `runtime/admin/ProductFormats.vue`
   takes the page data's `iri` and `data` and saves as it goes, so its saves never count towards the dialog's Save: the
-  On sale switch sends `PATCH {active}` when toggled (and is put back if that fails), and each format is added, edited
-  or deleted (after a confirm) in its own small dialog: SKU, format, price (typed in major units, saved in minor
-  units), active and the private file path, with a bundle's components shown by SKU, read-only. It emits `saved` after
+  On sale switch sends `PATCH {active}` when toggled (and is put back if that fails). The formats are a
+  `CwaUiItemList`: each shows its format, its SKU and file, and its price, dimmed and marked Not on sale when inactive,
+  and opens when chosen; Delete asks first. A format is added or edited in its own small dialog: SKU, format, price
+  (typed in major units after the shop's currency sign, saved in minor units), active and the private file path, with a bundle's components shown by SKU, read-only. It emits `saved` after
   each change.
 
 ## Tests

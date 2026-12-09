@@ -140,6 +140,8 @@ describe('the coupon dialog', () => {
     adminItem.localResourceData.value!.type = 'fixed'
     adminItem.localResourceData.value!.value = 500
     await flushPromises()
+    const amountInput = wrapper.findAllComponents({ name: 'CwaUiInput' }).find(input => input.props('label') === 'Amount off')!
+    expect([amountInput.props('prefix'), amountInput.props('info')]).toEqual(['£', undefined])
     const amount = modelOf(wrapper, 'Amount off')
     expect(amount.field).toBe('value')
     expect(amount.model.value).toBe('5.00')
@@ -147,6 +149,8 @@ describe('the coupon dialog', () => {
     expect(adminItem.localResourceData.value?.value).toBe(750)
     expect(amount.model.value).toBe('7.5')
 
+    const minimumInput = wrapper.findAllComponents({ name: 'CwaUiInput' }).find(input => input.props('label') === 'Minimum subtotal')!
+    expect([minimumInput.props('prefix'), minimumInput.props('info')]).toEqual(['£', 'Empty for no minimum.'])
     const minimum = modelOf(wrapper, 'Minimum subtotal')
     expect(minimum.field).toBe('minimumSubtotal')
     expect(minimum.model.value).toBe('20.00')

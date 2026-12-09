@@ -1,4 +1,4 @@
-import { computed, defineComponent, h, reactive, ref, type PropType, type Ref } from 'vue'
+import { Comment, Fragment, Text, computed, defineComponent, h, reactive, ref, type PropType, type Ref } from 'vue'
 import { vi } from 'vitest'
 
 type Row = Record<string, unknown>
@@ -36,6 +36,8 @@ const fieldProps = {
   width: { type: String, default: undefined },
   inputmode: { type: String, default: undefined },
   locale: { type: String, default: undefined },
+  prefix: { type: String, default: undefined },
+  suffix: { type: String, default: undefined },
 }
 
 function field(name: string) {
@@ -130,20 +132,66 @@ export const CwaUiDetailList = defineComponent({
   },
 })
 
+function countItems(nodes: unknown): number {
+  return (Array.isArray(nodes) ? nodes : []).reduce((count: number, node) => {
+    if (!node || typeof node !== 'object') return count
+    const vnode = node as { type?: unknown, children?: unknown }
+    if (vnode.type === Comment) return count
+    if (vnode.type === Text && !String(vnode.children ?? '').trim()) return count
+    if (vnode.type === Fragment) return count + countItems(vnode.children)
+    return count + 1
+  }, 0)
+}
+
+function hasContent(nodes: unknown[] | undefined): nodes is unknown[] {
+  return countItems(nodes) > 0
+}
+
 export const CwaUiDataTable = defineComponent({
   name: 'CwaUiDataTable',
   props: {
     label: { type: String, required: true },
-    columns: { type: Array as PropType<{ key: string, label: string }[]>, required: true },
+    columns: { type: Array as PropType<{ key: string, label: string, align?: 'end', nowrap?: boolean }[]>, required: true },
     rows: { type: Array as PropType<Row[]>, required: true },
     empty: { type: String, default: 'None' },
   },
   setup(props, { slots }) {
     return () => h('table', { 'data-table': props.label }, [
-      h('thead', h('tr', props.columns.map(column => h('th', column.label)))),
+      h('thead', h('tr', props.columns.map(column => h('th', { 'data-nowrap': column.nowrap ? '' : undefined }, column.label)))),
       h('tbody', props.rows.length
-        ? props.rows.map(row => h('tr', props.columns.map(column => h('td', slots.cell ? slots.cell({ row, column, value: row[column.key] }) : String(row[column.key] ?? '—')))))
+        ? props.rows.flatMap((row) => {
+            const note = slots.note?.({ row })
+            return [
+              h('tr', { 'data-row': '' }, props.columns.map(column => h('td', { 'data-column': column.key, 'data-nowrap': column.nowrap ? '' : undefined }, slots.cell ? slots.cell({ row, column, value: row[column.key] }) : String(row[column.key] ?? '—')))),
+              ...hasContent(note) ? [h('tr', { 'data-note': '' }, h('td', { colspan: props.columns.length }, note))] : [],
+            ]
+          })
         : [h('tr', h('td', props.empty))]),
+    ])
+  },
+})
+
+export const CwaUiItemList = defineComponent({
+  name: 'CwaUiItemList',
+  props: {
+    items: { type: Array as PropType<{ key: string, title: string, sub?: string, end?: string, badge?: string, dim?: boolean }[]>, default: undefined },
+    label: { type: String, required: true },
+    empty: { type: String, default: 'None' },
+    failed: { type: String, default: undefined },
+  },
+  emits: ['open', 'retry'],
+  setup(props, { emit, slots }) {
+    return () => h('div', { 'data-item-list': props.label }, [
+      props.failed ? h('div', { 'data-stub': 'alert', 'data-tone': 'danger' }, [h('strong', props.failed), h('button', { type: 'button', onClick: () => emit('retry') }, 'Retry')]) : null,
+      props.items?.length
+        ? h('ul', props.items.map(item => h('li', { 'data-item': item.key, 'data-dim': item.dim ? '' : undefined }, [
+            h('button', { 'type': 'button', 'data-open': '', 'onClick': () => emit('open', item.key) }, item.title),
+            item.sub ? h('span', { 'data-sub': '' }, item.sub) : null,
+            item.end ? h('span', { 'data-end': '' }, item.end) : null,
+            item.badge ? h('span', { 'data-badge': '' }, item.badge) : null,
+            slots.action?.({ item }),
+          ])))
+        : props.items ? h('p', { 'data-empty': '' }, props.empty) : props.failed ? null : h('p', { 'data-loading': '' }),
     ])
   },
 })
@@ -193,6 +241,7 @@ export const adminStubs = {
   CwaUiFormSection,
   CwaUiDetailList,
   CwaUiDataTable,
+  CwaUiItemList,
   CwaUiButton,
   CwaUiAlert,
   CwaUiInput: field('CwaUiInput'),

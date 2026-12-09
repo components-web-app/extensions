@@ -30,7 +30,7 @@
           v-if="coupon?.type === 'fixed'"
           :model="amountModel"
           label="Amount off"
-          :info="`In ${currency}.`"
+          :prefix="sign"
           inputmode="decimal"
           autocomplete="off"
         />
@@ -47,7 +47,8 @@
         <CwaUiInput
           :model="minimumModel"
           label="Minimum subtotal"
-          :info="`In ${currency}. Empty for no minimum.`"
+          :prefix="sign"
+          info="Empty for no minimum."
           inputmode="decimal"
           autocomplete="off"
         />
@@ -139,6 +140,7 @@ import { useCwa, useCwaAdminItem, useCwaConfirm } from '#imports'
 import { useEcommerceConfig } from '../composables/useEcommerceConfig'
 import type { AdminCoupon } from './coupon-format'
 import { fetchAll } from './fetch-all'
+import { currencySymbol } from './format'
 import { formatMinorUnits, formatWholeNumber, isUnreadable, minorUnitDigits, parseMinorUnits, parseWholeNumber, textModel } from './models'
 
 interface AdminProduct {
@@ -159,6 +161,7 @@ const $cwa = useCwa()
 const confirm = useCwaConfirm()
 const { locale, currency } = useEcommerceConfig()
 const digits = minorUnitDigits(currency, locale)
+const sign = currencySymbol(currency, locale)
 const NO_LIMIT = 'Enter a whole number, or leave it empty for no limit.'
 
 const { localResourceData, resource, isAdding, isLoading, loadFailed, isUpdating, loadResource, saveResource, deleteResource, form } = useCwaAdminItem({

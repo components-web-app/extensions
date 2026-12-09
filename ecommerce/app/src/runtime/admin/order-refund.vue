@@ -18,6 +18,7 @@
         v-if="line.chosen"
         :model-value="amounts[line.position]"
         :label="`Amount to refund, up to ${price(line.left)}`"
+        :prefix="sign"
         inputmode="decimal"
         autocomplete="off"
         @update:model-value="setAmount(line.position, $event ?? '')"
@@ -64,6 +65,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { formatMoney } from '../utils/money'
+import { currencySymbol } from './format'
 import { formatMinorUnits, minorUnitDigits, parseMinorUnits } from './models'
 
 export interface RefundableLine {
@@ -93,6 +95,7 @@ const props = defineProps<{
 const emit = defineEmits<{ refund: [request: RefundRequest, total: string] }>()
 
 const digits = computed(() => minorUnitDigits(props.currency, props.locale))
+const sign = computed(() => currencySymbol(props.currency, props.locale))
 const amounts = reactive<Record<number, string | undefined>>({})
 const reason = ref('')
 const note = ref('')

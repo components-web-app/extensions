@@ -60,7 +60,13 @@
           label="Refunds"
           :columns="refundColumns"
           :rows="refunds"
-        />
+        >
+          <template #note="{ row }">
+            <template v-if="row.note">
+              Private note: {{ row.note }}
+            </template>
+          </template>
+        </CwaUiDataTable>
       </CwaUiFormSection>
       <OrderRefund
         v-if="paid && order"
@@ -79,7 +85,13 @@
           :columns="paymentColumns"
           :rows="payments"
           empty="No payments"
-        />
+        >
+          <template #note="{ row }">
+            <template v-if="row.message">
+              Gateway message: {{ row.message }}
+            </template>
+          </template>
+        </CwaUiDataTable>
       </CwaUiFormSection>
     </template>
     <template #downloads>
@@ -226,11 +238,11 @@ const summary = computed(() => [
 
 const lineColumns = [
   { key: 'item', label: 'Item' },
-  { key: 'sku', label: 'SKU' },
-  { key: 'price', label: 'Price', align: 'end' as const },
-  { key: 'quantity', label: 'Qty', align: 'end' as const },
-  { key: 'discount', label: 'Discount', align: 'end' as const },
-  { key: 'total', label: 'Total', align: 'end' as const },
+  { key: 'sku', label: 'SKU', nowrap: true },
+  { key: 'price', label: 'Price', align: 'end' as const, nowrap: true },
+  { key: 'quantity', label: 'Qty', align: 'end' as const, nowrap: true },
+  { key: 'discount', label: 'Discount', align: 'end' as const, nowrap: true },
+  { key: 'total', label: 'Total', align: 'end' as const, nowrap: true },
 ]
 
 const lines = computed(() => (order.value?.lines ?? []).map(line => ({
@@ -262,13 +274,12 @@ const address = computed(() => {
 })
 
 const paymentColumns = [
-  { key: 'date', label: 'Date' },
+  { key: 'date', label: 'Date', nowrap: true },
   { key: 'gateway', label: 'Gateway' },
   { key: 'method', label: 'Method' },
-  { key: 'status', label: 'Status' },
-  { key: 'amount', label: 'Amount', align: 'end' as const },
-  { key: 'reference', label: 'Reference' },
-  { key: 'message', label: 'Gateway message' },
+  { key: 'status', label: 'Status', nowrap: true },
+  { key: 'amount', label: 'Amount', align: 'end' as const, nowrap: true },
+  { key: 'reference', label: 'Reference', nowrap: true },
 ]
 
 const payments = computed(() => (order.value?.payments ?? []).map((payment) => {
@@ -286,11 +297,11 @@ const payments = computed(() => (order.value?.payments ?? []).map((payment) => {
 
 const downloadColumns = [
   { key: 'item', label: 'Item' },
-  { key: 'sku', label: 'SKU' },
-  { key: 'granted', label: 'Granted' },
-  { key: 'count', label: 'Downloads', align: 'end' as const },
-  { key: 'last', label: 'Last downloaded' },
-  { key: 'revoked', label: 'Revoked' },
+  { key: 'sku', label: 'SKU', nowrap: true },
+  { key: 'granted', label: 'Granted', nowrap: true },
+  { key: 'count', label: 'Downloads', align: 'end' as const, nowrap: true },
+  { key: 'last', label: 'Last downloaded', nowrap: true },
+  { key: 'revoked', label: 'Revoked', nowrap: true },
 ]
 
 const downloadRows = ref<AdminDownload[]>([])
@@ -336,12 +347,11 @@ async function regrantDownloads() {
 }
 
 const refundColumns = [
-  { key: 'receipt', label: 'Receipt' },
-  { key: 'date', label: 'Date' },
+  { key: 'receipt', label: 'Receipt', nowrap: true },
+  { key: 'date', label: 'Date', nowrap: true },
   { key: 'items', label: 'Products' },
-  { key: 'amount', label: 'Amount', align: 'end' as const },
+  { key: 'amount', label: 'Amount', align: 'end' as const, nowrap: true },
   { key: 'reason', label: 'Reason' },
-  { key: 'note', label: 'Private note' },
 ]
 
 const refunds = computed(() => (order.value?.refunds ?? []).map(item => ({

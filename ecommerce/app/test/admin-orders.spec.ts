@@ -137,6 +137,7 @@ describe('the order dialog', () => {
     const lines = details.get('table[data-table="Order lines"]')
     expect(texts(lines, 'th')).toEqual(['Item', 'SKU', 'Price', 'Qty', 'Discount', 'Total'])
     expect(texts(lines, 'tbody tr')[0]).toMatch(/The Beekeeping Handbook \(PDF\).*BEE-PDF.*£12\.99.*1.*£3\.00.*£9\.99/)
+    expect(texts(lines, 'th[data-nowrap]')).toEqual(['SKU', 'Price', 'Qty', 'Discount', 'Total'])
     expect(details.get('[data-section="Totals"]').text()).toMatch(/Subtotal.*£33\.98.*Discount.*£3\.00.*Total.*£30\.98/)
     expect(details.get('[data-section="Billing address"]').text()).toMatch(/Ada Lovelace.*12 St James's Square.*London.*SW1Y 4JU.*GB/)
     expect(details.get('[data-section="Notes"]').text()).toContain('Please send a VAT receipt.')
@@ -154,15 +155,17 @@ describe('the order dialog', () => {
     await flushPromises()
 
     const payments = wrapper.get('[data-tab="payments"] table[data-table="Payments"]')
-    expect(texts(payments, 'th')).toEqual(['Date', 'Gateway', 'Method', 'Status', 'Amount', 'Reference', 'Gateway message'])
-    expect(texts(payments, 'tbody tr')[0]).toMatch(/acme_pay.*Card \(Visa ending 0006\).*Succeeded.*£30\.98.*T-123/)
+    expect(texts(payments, 'th')).toEqual(['Date', 'Gateway', 'Method', 'Status', 'Amount', 'Reference'])
+    expect(texts(payments, 'th[data-nowrap]')).toEqual(['Date', 'Status', 'Amount', 'Reference'])
+    expect(texts(payments, 'tbody tr[data-row]')[0]).toMatch(/acme_pay.*Card \(Visa ending 0006\).*Succeeded.*£30\.98.*T-123/)
+    expect(payments.findAll('tbody tr[data-note]')).toHaveLength(0)
   })
 
   it('shows why the gateway refused a payment', async () => {
     const wrapper = mountOrder(order({ payments: [{ gateway: 'acme', method: 'paypal', status: 'failed', amount: 3098, currency: 'GBP', gatewayMessage: 'HTTP 500, 1030: Vendor not enrolled with this wallet type' }] }))
     await flushPromises()
 
-    expect(wrapper.get('table[data-table="Payments"]').text()).toContain('1030: Vendor not enrolled with this wallet type')
+    expect(texts(wrapper.get('table[data-table="Payments"]'), 'tbody tr[data-note]')).toEqual(['Gateway message: HTTP 500, 1030: Vendor not enrolled with this wallet type'])
   })
 
   it('lists the order\'s downloads from /orders/{id}/downloads', async () => {
@@ -175,6 +178,7 @@ describe('the order dialog', () => {
     expect(cwa.fetch).toHaveBeenCalledWith({ path: `${orderIri}/downloads`, noQuery: true })
     const downloads = wrapper.get('[data-tab="downloads"] table[data-table="Downloads"]')
     expect(texts(downloads, 'th')).toEqual(['Item', 'SKU', 'Granted', 'Downloads', 'Last downloaded', 'Revoked'])
+    expect(texts(downloads, 'th[data-nowrap]')).toEqual(['SKU', 'Granted', 'Downloads', 'Last downloaded', 'Revoked'])
     const [first, second] = texts(downloads, 'tbody tr')
     expect(first).toMatch(/The Beekeeping Handbook \(PDF\).*BEE-PDF.*20\/11\/2026.*3.*21\/11\/2026/)
     expect(second).toMatch(/0.*—.*22\/11\/2026/)
@@ -212,6 +216,7 @@ describe('the order dialog', () => {
     await line.toggle.vm.$emit('update:modelValue', true)
     await flushPromises()
     expect(line.amount().props('modelValue')).toBe('9.99')
+    expect(line.amount().props('prefix')).toBe('£')
     expect(field(wrapper, 'CwaUiToggle', 'Remove downloads').props('modelValue')).toBe(true)
     line.amount().vm.$emit('update:modelValue', '5')
     field(wrapper, 'CwaUiInput', 'Reason').vm.$emit('update:modelValue', 'Goodwill gesture')
@@ -264,7 +269,11 @@ describe('the order dialog', () => {
     await flushPromises()
 
     expect(wrapper.get('[data-section="Order"]').text()).toContain('Partly refunded')
-    expect(texts(wrapper, 'table[data-table="Refunds"] tbody tr')[0]).toMatch(/SHOP-000042-R1.*22\/11\/2026.*£14\.99.*Bought twice.*Rang on Monday/)
+    const refunds = wrapper.get('table[data-table="Refunds"]')
+    expect(texts(refunds, 'th')).toEqual(['Receipt', 'Date', 'Products', 'Amount', 'Reason'])
+    expect(texts(refunds, 'th[data-nowrap]')).toEqual(['Receipt', 'Date', 'Amount'])
+    expect(texts(refunds, 'tbody tr[data-row]')[0]).toMatch(/SHOP-000042-R1.*22\/11\/2026.*£14\.99.*Bought twice/)
+    expect(texts(refunds, 'tbody tr[data-note]')).toEqual(['Private note: Rang on Monday'])
     expect(wrapper.find('[data-refund-line="0"]').exists()).toBe(false)
     expect(wrapper.get('[data-refund-line="1"]').text()).toContain('£15.99 left of £20.99')
   })

@@ -12,44 +12,23 @@
       :disabled="active === undefined || savingActive"
       @update:model-value="setActive"
     />
-    <CwaUiAlert
-      v-if="variantsFailed"
-      tone="danger"
-      title="The formats couldn't be loaded."
+    <CwaUiItemList
+      label="Formats"
+      :items="items"
+      :failed="variantsFailed ? 'The formats couldn\'t be loaded.' : undefined"
+      empty="No formats yet"
+      @open="editing = $event"
+      @retry="loadVariants"
     >
-      <template #actions>
+      <template #action="{ item }">
         <CwaUiButton
-          label="Retry"
-          @click="loadVariants"
+          label="Delete"
+          size="sm"
+          tone="danger"
+          @click="remove(item.key, skus[item.key] ?? item.title)"
         />
       </template>
-    </CwaUiAlert>
-    <CwaUiDataTable
-      v-else
-      label="Formats"
-      :columns="columns"
-      :rows="rows"
-      empty="No formats yet"
-    >
-      <template #cell="{ column, value, row }">
-        <template v-if="column.key === 'actions'">
-          <CwaUiButton
-            label="Edit"
-            size="sm"
-            @click="editing = value as string"
-          />
-          <CwaUiButton
-            label="Delete"
-            size="sm"
-            tone="danger"
-            @click="remove(value as string, row.sku as string)"
-          />
-        </template>
-        <template v-else>
-          {{ value ?? '—' }}
-        </template>
-      </template>
-    </CwaUiDataTable>
+    </CwaUiItemList>
     <div>
       <CwaUiButton
         label="Add format"
@@ -93,31 +72,24 @@ const request = createApiRequest(config.apiUrl)
 const active = ref<boolean>()
 const savingActive = ref(false)
 const saveFailed = ref(false)
-const allVariants = ref<AdminVariant[]>([])
+const allVariants = ref<AdminVariant[]>()
 const variantsFailed = ref(false)
 const editing = ref<string>()
 
-const skus = computed(() => Object.fromEntries(allVariants.value.map(variant => [variant['@id'], variant.sku])))
+const skus = computed<Record<string, string>>(() => Object.fromEntries((allVariants.value ?? []).map(variant => [variant['@id'], variant.sku])))
 
-const columns = [
-  { key: 'sku', label: 'SKU' },
-  { key: 'format', label: 'Format' },
-  { key: 'price', label: 'Price', align: 'end' as const },
-  { key: 'active', label: 'Active' },
-  { key: 'file', label: 'File' },
-  { key: 'actions', label: 'Actions' },
-]
-
-const rows = computed(() => allVariants.value
-  .filter(variant => variant.product === props.iri)
-  .map(variant => ({
-    sku: variant.sku,
-    format: variant.format,
-    price: money(variant.price, currency, locale),
-    active: variant.active ? 'Yes' : 'No',
-    file: variant.filePath || undefined,
-    actions: variant['@id'],
-  })))
+const items = computed(() => variantsFailed.value
+  ? undefined
+  : allVariants.value
+    ?.filter(variant => variant.product === props.iri)
+    .map(variant => ({
+      key: variant['@id'],
+      title: variant.format || variant.sku,
+      sub: [variant.sku, variant.filePath].filter(Boolean).join(' · '),
+      end: money(variant.price, currency, locale),
+      badge: variant.active ? undefined : 'Not on sale',
+      dim: !variant.active,
+    })))
 
 async function loadProduct() {
   const { response } = $cwa.fetch({ path: props.iri, noQuery: true })

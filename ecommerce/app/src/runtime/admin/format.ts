@@ -38,3 +38,15 @@ export function words(value: unknown): string | undefined {
 export function fullName(address: { firstName?: string | null, lastName?: string | null } | null | undefined): string {
   return [address?.firstName, address?.lastName].filter(Boolean).join(' ')
 }
+
+export function currencySymbol(currency: unknown, locale: string): string | undefined {
+  if (typeof currency !== 'string' || !currency) {
+    return undefined
+  }
+  try {
+    return new Intl.NumberFormat(locale, { style: 'currency', currency }).formatToParts(0).find(part => part.type === 'currency')?.value
+  }
+  catch {
+    return currency
+  }
+}

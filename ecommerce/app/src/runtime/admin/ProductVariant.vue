@@ -28,7 +28,7 @@
         <CwaUiInput
           :model="priceModel"
           label="Price"
-          :info="`In ${currency}.`"
+          :prefix="sign"
           inputmode="decimal"
           autocomplete="off"
         />
@@ -62,6 +62,7 @@
 import { computed, ref } from 'vue'
 import { useCwaAdminItem } from '#imports'
 import { useEcommerceConfig } from '../composables/useEcommerceConfig'
+import { currencySymbol } from './format'
 import { formatMinorUnits, isUnreadable, minorUnitDigits, parseMinorUnits, textModel } from './models'
 
 export interface AdminVariant {
@@ -85,6 +86,7 @@ const emit = defineEmits<{ close: [], reload: [] }>()
 
 const { locale, currency } = useEcommerceConfig()
 const digits = minorUnitDigits(currency, locale)
+const sign = currencySymbol(currency, locale)
 
 const { localResourceData, resource, isAdding, isLoading, loadFailed, loadResource, saveResource, form } = useCwaAdminItem({
   endpoint: ref(props.iri),

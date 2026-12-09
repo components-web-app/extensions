@@ -203,7 +203,7 @@ importers:
   ecommerce/app:
     dependencies:
       '@cwa/nuxt':
-        specifier: ^2.0.0-alpha.44
+        specifier: ^2.0.0-alpha.45
         version: 2.0.0-alpha.47(965a842a7ef1edd4c70981eee25a7e86)
       '@nuxt/kit':
         specifier: ^4.6.4

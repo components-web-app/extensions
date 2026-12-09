@@ -144,6 +144,7 @@
 - The build stops with an explanation when `@cwa/nuxt` isn't installed.
 
 ### Changed
+- The shop admin uses the CwaUi kit of `@cwa/nuxt` 2.0.0-alpha.45, which it now needs: a product's Formats and prices tab lists its formats in `CwaUiItemList` (open to edit, Delete beside each); Price, Amount off, Minimum subtotal and a refund's amount show the currency sign as the input's prefix, from the shop's currency (the order's for a refund), in place of "In GBP."; and the order's tables keep SKUs, amounts, dates, statuses and references on one line, show a payment's gateway message and a refund's private note under its row (no longer as columns), and stack on narrow screens.
 - Needs `@cwa/nuxt` 2.0.0-alpha.45: the module's pages no longer set `cwa.disabled`, the Orders admin uses `useCwaQueryBoundModel`, and the checkout waits for the session check before it resumes an order or fills in the billing details.
 - Needs `@cwa/nuxt` 2.0.0-alpha.44, which needs the API Components Bundle 2.0.0-alpha.49 (users' `adminPreferences`).
 - Needs `@cwa/nuxt` 2.0.0-alpha.41: the admin pages are at `/_cwa/ecommerce/<screen>`, each with a `label` instead of `menu`.

@@ -2,7 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { WritableComputedRef } from 'vue'
 import ProductFormats from '../src/runtime/admin/ProductFormats.vue'
-import { cwa, resetNuxt } from './stubs/imports'
+import { cwa, resetNuxt, runtimeConfig } from './stubs/imports'
 import { adminItem, adminStubs, confirm, resetAdmin, showNested } from './stubs/cwa-admin'
 import { api, httpError, routeApi } from './support'
 
@@ -51,15 +51,57 @@ describe('the product formats editor', () => {
     resetAdmin()
   })
 
-  it('lists only this product\'s formats with their SKU, format, price, active flag and file', async () => {
+  it('lists only this product\'s formats with their format, SKU, file and price, dimming those not on sale', async () => {
     const wrapper = await mountFormats()
 
-    const table = wrapper.get('table[data-table="Formats"]')
-    expect(texts(table, 'th')).toEqual(['SKU', 'Format', 'Price', 'Active', 'File', 'Actions'])
-    const rows = texts(table, 'tbody tr')
-    expect(rows).toHaveLength(2)
-    expect(rows[0]).toMatch(/BEE-PDF.*PDF.*£12\.99.*Yes.*ebooks\/bee\.pdf.*Edit.*Delete/)
-    expect(rows[1]).toMatch(/BEE-EPUB.*EPUB.*£10\.99.*No.*—.*Edit.*Delete/)
+    const list = wrapper.get('[data-item-list="Formats"]')
+    expect(list.findAll('li').map(item => [
+      item.get('[data-open]').text(),
+      item.find('[data-sub]').text(),
+      item.find('[data-end]').text(),
+      item.find('[data-badge]').exists() ? item.get('[data-badge]').text() : null,
+      item.attributes('data-dim') !== undefined,
+      texts(item, 'button:not([data-open])'),
+    ])).toEqual([
+      ['PDF', 'BEE-PDF · ebooks/bee.pdf', '£12.99', null, false, ['Delete']],
+      ['EPUB', 'BEE-EPUB', '£10.99', 'Not on sale', true, ['Delete']],
+    ])
+  })
+
+  it('says when the formats can\'t be loaded, and loads them again on retry', async () => {
+    cwa.fetch.mockImplementation(({ path }: { path: string }) => ({
+      response: path === '/product_variants' ? Promise.reject(new Error('down')) : Promise.resolve({ _data: { '@id': productIri, active: true } }),
+    }))
+    const wrapper = mount(ProductFormats, { global, props: { iri: productIri, data: { '@id': productIri, active: true } } })
+    await flushPromises()
+
+    const list = wrapper.getComponent({ name: 'CwaUiItemList' })
+    expect(list.props('failed')).toBe('The formats couldn\'t be loaded.')
+    cwa.fetch.mockImplementation(({ path }: { path: string }) => ({
+      response: Promise.resolve({ _data: path === '/product_variants' ? { member: variants } : { '@id': productIri, active: true } }),
+    }))
+    list.vm.$emit('retry')
+    await flushPromises()
+    expect(list.props('failed')).toBeUndefined()
+    expect(list.props('items')).toHaveLength(2)
+  })
+
+  it('shows the price with the shop\'s currency sign', async () => {
+    const ecommerce = runtimeConfig.public.ecommerce as Record<string, unknown>
+    ecommerce.currency = 'EUR'
+    try {
+      const wrapper = await mountFormats()
+      await wrapper.get('[data-item="/_api/product_variants/v1"] [data-open]').trigger('click')
+      await flushPromises()
+      showNested(adminItem, variants[0]!)
+      await flushPromises()
+
+      const price = wrapper.findAllComponents({ name: 'CwaUiInput' }).find(input => input.props('label') === 'Price')!
+      expect([price.props('prefix'), price.props('info')]).toEqual(['€', undefined])
+    }
+    finally {
+      ecommerce.currency = 'GBP'
+    }
   })
 
   it('puts the product on and off sale as soon as the switch is toggled', async () => {
@@ -90,7 +132,7 @@ describe('the product formats editor', () => {
   it('edits a format in its own dialog, its price in major units saved in minor units, and reloads the list after', async () => {
     const wrapper = await mountFormats()
 
-    await button(wrapper, 'Edit')[0]!.trigger('click')
+    await wrapper.get('[data-open]').trigger('click')
     await flushPromises()
     const variant = adminItem
     expect(variant.ops).toMatchObject({ createEndpoint: '/product_variants', resourceType: 'ProductVariant', openCreated: false })
@@ -160,7 +202,7 @@ describe('the product formats editor', () => {
   it('shows a bundle format\'s components read-only, by SKU', async () => {
     const wrapper = await mountFormats(bundleProductIri)
 
-    await button(wrapper, 'Edit')[0]!.trigger('click')
+    await wrapper.get('[data-open]').trigger('click')
     await flushPromises()
     showNested(adminItem, variants[2]!)
     await flushPromises()
