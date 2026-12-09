@@ -1,0 +1,26 @@
+#!/bin/sh
+# Usage: bin/dev-copy <project-dir>
+set -eu
+
+project="${1:-}"
+if [ -z "$project" ] || [ ! -f "$project/api/composer.json" ] || [ ! -f "$project/app/package.json" ]; then
+  echo "Usage: bin/dev-copy <project-dir>, a CWA project with api/composer.json and app/package.json" >&2
+  exit 64
+fi
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+project="$(cd "$project" && pwd)"
+
+copy() {
+  mkdir -p "$2"
+  rsync -a --delete \
+    --exclude vendor/ --exclude composer.lock --exclude var/ --exclude .phpunit.cache/ --exclude .phpunit.result.cache \
+    --exclude node_modules/ --exclude .nuxt/ --exclude .output/ --exclude coverage/ \
+    "$root/$1/" "$2/"
+  echo "$1 -> ${2#"$project"/}"
+}
+
+copy ecommerce/api "$project/api/extensions-dev/ecommerce"
+copy ecommerce-opayo/api "$project/api/extensions-dev/ecommerce-opayo"
+copy ecommerce/app "$project/app/extensions-dev/nuxt-ecommerce"
+copy ecommerce-opayo/app "$project/app/extensions-dev/nuxt-ecommerce-opayo"

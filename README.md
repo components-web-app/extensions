@@ -34,6 +34,55 @@ copy the files in the extension's `install/api/` to the same paths under `api/`.
 
 Each package's README has the rest: `ecommerce/api`, `ecommerce/app`, `ecommerce-opayo/api` and `ecommerce-opayo/app`.
 
+## Try one before it is released
+
+To use this repository's packages in a project before they are on Packagist and npm, copy them into it. Composer runs
+in the `php` container, which mounts only `api/`, and pnpm in the `app` container, which mounts only `app/`, so a
+path outside them, or a symlink to one, does not resolve. No `cwa` flag is needed.
+
+1. Copy the four packages into the project. Run it again after each change here:
+   ```sh
+   bin/dev-copy ../my-site
+   ```
+   It writes `api/extensions-dev/ecommerce`, `api/extensions-dev/ecommerce-opayo`, `app/extensions-dev/nuxt-ecommerce`
+   and `app/extensions-dev/nuxt-ecommerce-opayo`, without `vendor/`, `node_modules/` or build output.
+2. Keep the copies out of git, in the project's `.gitignore`:
+   ```gitignore
+   /api/extensions-dev/
+   /app/extensions-dev/
+   ```
+3. In `api/composer.json`, add a path repository for each bundle. `symlink: false` copies it into `vendor/`, and
+   `versions` gives it the version `extension.json` asks for:
+   ```json
+   "repositories": [
+       { "type": "path", "url": "extensions-dev/ecommerce", "options": { "symlink": false, "versions": { "components-web-app/ecommerce-bundle": "0.1.0-alpha.1" } } },
+       { "type": "path", "url": "extensions-dev/ecommerce-opayo", "options": { "symlink": false, "versions": { "components-web-app/ecommerce-opayo-bundle": "0.1.0-alpha.1" } } }
+   ]
+   ```
+4. In `app/package.json`, add the Nuxt modules to `dependencies` with `file:`, then install them:
+   ```json
+   "@cwa/nuxt-ecommerce": "file:./extensions-dev/nuxt-ecommerce",
+   "@cwa/nuxt-ecommerce-opayo": "file:./extensions-dev/nuxt-ecommerce-opayo"
+   ```
+   ```sh
+   docker compose exec app pnpm install
+   ```
+   Use `file:`, not `link:`: pnpm installs a `link:` package's own dependencies nowhere, so the module's imports, such
+   as `@unovis/ts`, do not resolve.
+5. Add the extension from this folder:
+   ```sh
+   npx -p create-cwa cwa add ../extensions/ecommerce
+   npx -p create-cwa cwa add ../extensions/ecommerce-opayo
+   ```
+   `cwa add` requires each bundle through the path repository, and leaves the npm packages alone because
+   `app/package.json` already lists them. It copies `install/api/`, writes `app/extensions.json` and the lock, and makes
+   the migration as usual.
+
+After another `bin/dev-copy`, run `docker compose exec php composer update components-web-app/ecommerce-bundle
+components-web-app/ecommerce-opayo-bundle` and `docker compose exec app pnpm install`, then restart the app container.
+Once the packages are released, remove the two path repositories and replace the `file:` entries with the released
+versions before committing `api/composer.json`, `api/composer.lock`, `app/package.json` or `app/pnpm-lock.yaml`.
+
 ## An extension's folder
 
 - `extension.json`:
