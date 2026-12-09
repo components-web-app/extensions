@@ -30,12 +30,10 @@ jobs:
       - name: Check the version matches the tag
         working-directory: ${{ matrix.package }}
         run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
-      - name: Use npm 11.5.1 or later, for trusted publishing
-        run: npm install -g npm@latest && npm --version
       - name: Pack
         working-directory: ${{ matrix.package }}
         run: pnpm pack --pack-destination "$RUNNER_TEMP/pack"
-      - name: Publish
+      - name: Stage the release for approval on npmjs.com
         working-directory: ${{ matrix.package }}
         run: |
           name="$(node -p "require('./package.json').name")"
@@ -44,4 +42,7 @@ jobs:
             echo "$name@$version is already on npm."
             exit 0
           fi
-          npm publish "$RUNNER_TEMP"/pack/*.tgz --access public --provenance --tag "$(case "$GITHUB_REF_NAME" in *-*) echo next;; *) echo latest;; esac)"
+          published="$(npm view "$name" versions --json 2>/dev/null || echo '[]')"
+          tag="$(node -e 'const [v, p] = [process.argv[1], [JSON.parse(process.argv[2] || "[]")].flat()]; const pre = v.split("-")[1]; process.stdout.write(!pre ? "latest" : p.some(x => !x.includes("-")) ? pre.split(".")[0] : "latest")' "$version" "$published")"
+          echo "Staging $name@$version under the $tag tag. It goes live once approved on npmjs.com."
+          npx -y npm@^11.15 stage publish "$RUNNER_TEMP"/pack/*.tgz --access public --provenance --tag "$tag"

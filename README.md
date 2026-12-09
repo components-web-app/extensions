@@ -158,14 +158,16 @@ Every package in the repository shares one version, and no release secret is sto
    not exist or whose version is not a dated heading in each bundle's CHANGELOG, skips a repository that already has
    the tag, and pushes nowhere else, so it is safe to run again.
 4. The tag's release workflow checks each `app/package.json` has the tag's version, builds the workspace, packs it
-   with pnpm (which builds `dist/` again through `prepack` and turns `workspace:*` into the version) and publishes it with npm through trusted publishing, with provenance. A
-   pre-release version goes to the `next` dist-tag, any other to `latest`. A version already on npm, such as one
-   published by hand, is skipped.
+   with pnpm (which builds `dist/` again through `prepack` and turns `workspace:*` into the version) and **stages** it
+   on npm through trusted publishing, with provenance, as `@cwa/nuxt` does. A maintainer then approves it with 2FA on
+   npmjs.com › Staged Packages, or with `npm stage approve <id>`; nothing goes live before that. The dist-tag follows
+   `@cwa/nuxt`: a pre-release is `latest` while no stable version is on npm, then its own tag (`alpha`, `beta`, `rc`).
+   A version already on npm is skipped.
 
 Once, for each new npm package: a trusted publisher can only be set on a package that exists, so publish its first
-version by hand (`pnpm pack`, then `npm publish <tarball> --access public --tag next` with your 2FA code). Then, on
-npmjs.com, open the package's Settings › Trusted publisher, choose GitHub Actions, and enter
-`components-web-app/extensions` and `release.yml`.
+version by hand (`pnpm pack`, then `npm publish <tarball> --access public` with your 2FA code). Then, on npmjs.com,
+open the package's Settings › Trusted publisher, choose GitHub Actions, enter `components-web-app/extensions` and
+`release.yml`, and allow staged publishing only.
 
 Once, for each bundle: submit its split repository on Packagist. Its GitHub hook then updates Packagist on each push.
 
