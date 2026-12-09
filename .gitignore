@@ -12,3 +12,4 @@ coverage/
 */api/tests/Functional/app/var/
 .env
 .env.*
+*/app/dist/

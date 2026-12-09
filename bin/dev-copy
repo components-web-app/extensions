@@ -20,6 +20,8 @@ copy() {
   echo "$1 -> ${2#"$project"/}"
 }
 
+(cd "$root" && pnpm build)
+
 copy ecommerce/api "$project/api/extensions-dev/ecommerce"
 copy ecommerce-opayo/api "$project/api/extensions-dev/ecommerce-opayo"
 copy ecommerce/app "$project/app/extensions-dev/nuxt-ecommerce"

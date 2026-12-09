@@ -6,8 +6,8 @@ each provider's module adds its own, such as `@cwa/nuxt-ecommerce-opayo`), the c
 
 Pair it with `components-web-app/ecommerce-bundle` on the API.
 
-Status: alpha. Released from [components-web-app/extensions](https://github.com/components-web-app/extensions). It ships its
-TypeScript source; a build step comes with a later release.
+Status: alpha. Released from [components-web-app/extensions](https://github.com/components-web-app/extensions). It ships a build
+(`dist/`) made with `@nuxt/module-builder`.
 
 ## Setup
 
@@ -95,7 +95,7 @@ slots: {
 With Tailwind, add the package to your sources so its layout classes are generated:
 
 ```css
-@source "../node_modules/@cwa/nuxt-ecommerce/src";
+@source "../node_modules/@cwa/nuxt-ecommerce/dist/runtime";
 ```
 
 ## Theming

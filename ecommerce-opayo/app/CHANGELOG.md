@@ -7,3 +7,4 @@
 - The `ecommerceOpayo` options `environment` and `scriptUrl`, which were `ecommerce.opayo.*`, as public runtime config (`NUXT_PUBLIC_ECOMMERCE_OPAYO_ENVIRONMENT`).
 - Fills `ecommerce.payment.processor` and `gateway` with "Opayo, part of Elavon" and "Opayo" when the site leaves them empty.
 - The build stops without `@cwa/nuxt-ecommerce`.
+- The package publishes a build, `dist/`, made with `@nuxt/module-builder` (`module.mjs`, `types.d.mts`, and the runtime as `.js` with its `.vue` files), since Nitro does not transpile TypeScript in `node_modules`.

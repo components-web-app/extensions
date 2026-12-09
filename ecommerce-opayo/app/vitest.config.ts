@@ -5,9 +5,10 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   plugins: [vue()],
   resolve: {
-    alias: {
-      '#imports': fileURLToPath(new URL('./test/stubs/imports.ts', import.meta.url)),
-    },
+    alias: [
+      { find: '#imports', replacement: fileURLToPath(new URL('./test/stubs/imports.ts', import.meta.url)) },
+      { find: /^@cwa\/nuxt-ecommerce\/runtime$/, replacement: fileURLToPath(new URL('../../ecommerce/app/src/runtime/index.ts', import.meta.url)) },
+    ],
   },
   test: {
     environment: 'happy-dom',

@@ -5,13 +5,26 @@
   "license": "MIT",
   "type": "module",
   "exports": {
-    ".": "./src/module.ts"
+    ".": {
+      "types": "./dist/types.d.mts",
+      "import": "./dist/module.mjs"
+    }
   },
-  "main": "./src/module.ts",
+  "main": "./dist/module.mjs",
+  "typesVersions": {
+    "*": {
+      ".": [
+        "./dist/types.d.mts"
+      ]
+    }
+  },
   "files": [
-    "src"
+    "dist",
+    "CHANGELOG.md"
   ],
   "scripts": {
+    "build": "nuxt-module-build prepare && nuxt-module-build build",
+    "prepack": "pnpm build",
     "test": "vitest run",
     "test:watch": "vitest"
   },
@@ -25,11 +38,20 @@
     "vue": "^3.5.0"
   },
   "devDependencies": {
+    "@cwa/nuxt": "2.0.0-alpha.47",
     "@cwa/nuxt-ecommerce": "workspace:*",
+    "@nuxt/module-builder": "^1.0.4",
+    "@nuxt/schema": "^4.7.1",
     "@vitejs/plugin-vue": "^6.0.10",
     "@vue/test-utils": "^2.5.1",
+    "get-tsconfig": "^4.14.7",
     "happy-dom": "^21.0.4",
+    "nuxt": "^4.7.1",
     "ofetch": "^1.5.1",
-    "vitest": "^5.0.5"
+    "typescript": "^6.0.3",
+    "unbuild": "^3.6.1",
+    "vitest": "^5.0.5",
+    "vue": "^3.5.47",
+    "vue-tsc": "3.3.11"
   }
 }

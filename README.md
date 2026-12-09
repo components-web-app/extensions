@@ -44,7 +44,7 @@ path outside them, or a symlink to one, does not resolve. No `cwa` flag is neede
    ```sh
    bin/dev-copy ../my-site
    ```
-   It writes `api/extensions-dev/ecommerce`, `api/extensions-dev/ecommerce-opayo`, `app/extensions-dev/nuxt-ecommerce`
+   It builds the Nuxt modules first, then writes `api/extensions-dev/ecommerce`, `api/extensions-dev/ecommerce-opayo`, `app/extensions-dev/nuxt-ecommerce`
    and `app/extensions-dev/nuxt-ecommerce-opayo`, without `vendor/`, `node_modules/` or build output.
 2. Keep the copies out of git, in the project's `.gitignore`:
    ```gitignore
@@ -126,10 +126,24 @@ cd ecommerce-opayo/api && composer install && vendor/bin/phpunit
 # App: one pnpm workspace for every */app
 pnpm install
 pnpm test
+pnpm build
+bin/check-fresh-app
 ```
 
 `ecommerce-opayo/api` finds the e-commerce bundle through a Composer path repository to `../../ecommerce/api`, and
 `ecommerce-opayo/app` uses the workspace's `@cwa/nuxt-ecommerce`. Released, they use the published versions.
+
+The Nuxt modules publish a build, `dist/`, made with `@nuxt/module-builder`: Nitro does not transpile TypeScript in
+`node_modules`. `pnpm build` runs `nuxt-module-build prepare`, which loads each module in a Nuxt app with `@cwa/nuxt`
+(its `nuxt.config.ts`) so the runtime's declarations are typed against `.nuxt/tsconfig.json`, then
+`nuxt-module-build build`. `pnpm pack` builds through `prepack`. `@cwa/nuxt-ecommerce-opayo` loads the built
+`@cwa/nuxt-ecommerce`, so build the workspace before packing it on its own. The tests need no build: they run on the
+source, and `ecommerce-opayo/app`'s vitest config points `@cwa/nuxt-ecommerce/runtime` at
+`ecommerce/app/src/runtime`.
+
+`bin/check-fresh-app` packs both modules, installs the tarballs into a new Nuxt app with `@cwa/nuxt`
+(`test/fresh-app`), builds it, starts the built server and checks the module's `/basket` page renders and its server
+route answers. CI runs it too.
 
 ## Releases
 
@@ -143,8 +157,8 @@ Every package in the repository shares one version, and no release secret is sto
    `components-web-app/ecommerce-bundle` and `components-web-app/ecommerce-opayo-bundle`. It refuses a tag that does
    not exist or whose version is not a dated heading in each bundle's CHANGELOG, skips a repository that already has
    the tag, and pushes nowhere else, so it is safe to run again.
-4. The tag's release workflow checks each `app/package.json` has the tag's version, packs it with pnpm (which turns
-   `workspace:*` into the version) and publishes it with npm through trusted publishing, with provenance. A
+4. The tag's release workflow checks each `app/package.json` has the tag's version, builds the workspace, packs it
+   with pnpm (which builds `dist/` again through `prepack` and turns `workspace:*` into the version) and publishes it with npm through trusted publishing, with provenance. A
    pre-release version goes to the `next` dist-tag, any other to `latest`.
 
 Once, for each new npm package: a trusted publisher can only be set on a package that exists, so publish its first

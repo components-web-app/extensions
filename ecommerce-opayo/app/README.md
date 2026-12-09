@@ -4,7 +4,7 @@ Opayo Pi payments for `@cwa/nuxt-ecommerce`: Opayo's drop-in card form, a PayPal
 it with `components-web-app/ecommerce-opayo-bundle` on the API.
 
 Status: alpha. Released from [components-web-app/extensions](https://github.com/components-web-app/extensions). It ships
-its TypeScript source.
+a build (`dist/`) made with `@nuxt/module-builder`.
 
 ## Setup
 

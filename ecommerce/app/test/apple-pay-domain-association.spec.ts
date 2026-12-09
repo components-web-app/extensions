@@ -3,13 +3,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const fetchApi = vi.fn()
 const runtimeConfig = { cwa: { apiUrl: 'http://php.internal/_api' }, public: { cwa: { apiUrl: '', apiUrlBrowser: 'https://shop.test/_api' } } }
 
-vi.stubGlobal('defineEventHandler', (handler: unknown) => handler)
-vi.stubGlobal('useRuntimeConfig', () => runtimeConfig)
+vi.mock('#imports', () => ({
+  defineEventHandler: (handler: unknown) => handler,
+  useRuntimeConfig: () => runtimeConfig,
+  setResponseHeader: (event: { headers: Record<string, string> }, name: string, value: string) => {
+    event.headers[name] = value
+  },
+  createError: (input: { statusCode: number }) => Object.assign(new Error('error'), input),
+}))
 vi.stubGlobal('$fetch', fetchApi)
-vi.stubGlobal('setResponseHeader', (event: { headers: Record<string, string> }, name: string, value: string) => {
-  event.headers[name] = value
-})
-vi.stubGlobal('createError', (input: { statusCode: number }) => Object.assign(new Error('error'), input))
 
 type Handler = (event: { headers: Record<string, string> }) => Promise<string>
 

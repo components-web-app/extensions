@@ -18,6 +18,10 @@
   also exposes `payload()` and `reset()`.
 - `EcommerceThreeDsChallenge` takes `url` and `fields` (each posted to the card issuer) instead of `acsUrl` and `cReq`.
 
+### Changed
+- The package publishes a build, `dist/`, made with `@nuxt/module-builder` (`module.mjs`, `types.d.mts`, and the runtime as `.js` with its `.vue` files), instead of its TypeScript source, which Nitro does not transpile in `node_modules`: a site failed to start with a `RollupError` on `runtime/server/apple-pay-domain-association.ts`. `@cwa/nuxt-ecommerce/runtime` is built too. The Apple Pay domain association handler imports its server helpers from `#imports`, since Nitro does not auto-import in `node_modules`.
+- With Tailwind, the package's source to add is `node_modules/@cwa/nuxt-ecommerce/dist/runtime`.
+
 ### Added
 - `@cwa/nuxt-ecommerce/runtime`: the helpers and types a provider module's runtime code needs (`useEcommerceConfig`, `loadScript`, `resetScripts`, `decimalAmount`, `describeError`, and the order, payment method and registry types).
 - The order confirmation and the checkout's errors are coloured panels with an icon (`EcommerceNotice`, themed with `--ecommerce-notice-*`): successful, unsuccessful, being confirmed or payment needed. A payment being confirmed updates by itself. `EcommerceOrderConfirmation` no longer takes `titleClass` or `linkClass`.

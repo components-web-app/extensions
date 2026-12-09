@@ -10,6 +10,9 @@
     "paths": {
       "#imports": [
         "./test/stubs/imports.ts"
+      ],
+      "@cwa/nuxt-ecommerce/runtime": [
+        "../../ecommerce/app/src/runtime/index.ts"
       ]
     }
   },

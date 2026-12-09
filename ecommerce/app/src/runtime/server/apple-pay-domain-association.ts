@@ -1,3 +1,5 @@
+import { createError, defineEventHandler, setResponseHeader, useRuntimeConfig } from '#imports'
+
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
   const apiUrl = (config.cwa?.apiUrl || config.public.cwa?.apiUrl || config.public.cwa?.apiUrlBrowser || '').replace(/\/$/, '')

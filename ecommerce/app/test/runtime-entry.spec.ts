@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import manifest from '../package.json'
 
 describe('the runtime entry for payment add-ons', () => {
-  it('is published as @cwa/nuxt-ecommerce/runtime', () => {
-    expect((manifest.exports as Record<string, string>)['./runtime']).toBe('./src/runtime/index.ts')
+  it('is published as @cwa/nuxt-ecommerce/runtime, built', () => {
+    expect(manifest.exports['./runtime']).toEqual({ types: './dist/runtime/index.d.ts', import: './dist/runtime/index.js' })
   })
 
   it('gives the config, script loading, money and error helpers a payment method component needs', async () => {

@@ -1,0 +1,50 @@
+#!/bin/sh
+# Usage: bin/check-fresh-app
+# Packs both Nuxt modules, installs the tarballs into test/fresh-app, builds it and checks the built server answers.
+set -eu
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+work="$(mktemp -d)"
+port="${PORT:-3300}"
+server=""
+trap 'if [ -n "$server" ]; then kill "$server" 2>/dev/null || true; fi; rm -rf "$work"' EXIT
+
+(cd "$root" && pnpm build)
+for package in ecommerce/app ecommerce-opayo/app; do
+  (cd "$root/$package" && pnpm pack --pack-destination "$work/pack")
+done
+
+cp -R "$root/test/fresh-app" "$work/app"
+cd "$work/app"
+pnpm add "$work"/pack/cwa-nuxt-ecommerce-[0-9]*.tgz "$work"/pack/cwa-nuxt-ecommerce-opayo-[0-9]*.tgz
+pnpm exec nuxt build
+
+PORT="$port" node .output/server/index.mjs > "$work/server.log" 2>&1 &
+server=$!
+
+status() {
+  curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port$1" || true
+}
+
+tries=0
+until [ "$(status /)" != "000" ]; do
+  tries=$((tries + 1))
+  if [ "$tries" -ge 30 ]; then
+    echo "The built server did not answer on port $port:" >&2
+    cat "$work/server.log" >&2
+    exit 1
+  fi
+  sleep 1
+done
+
+home="$(status /)"
+basket="$(status /basket)"
+association="$(status /.well-known/apple-developer-merchantid-domain-association)"
+echo "GET / -> $home"
+echo "GET /basket -> $basket"
+echo "GET /.well-known/apple-developer-merchantid-domain-association -> $association"
+if [ "$basket" != "200" ] || [ "$association" != "502" ]; then
+  echo "Expected the module's basket page to render (200), and its server handler to answer 502 with no API to reach." >&2
+  cat "$work/server.log" >&2
+  exit 1
+fi

@@ -5,15 +5,33 @@
   "license": "MIT",
   "type": "module",
   "exports": {
-    ".": "./src/module.ts",
-    "./runtime": "./src/runtime/index.ts"
+    ".": {
+      "types": "./dist/types.d.mts",
+      "import": "./dist/module.mjs"
+    },
+    "./runtime": {
+      "types": "./dist/runtime/index.d.ts",
+      "import": "./dist/runtime/index.js"
+    }
   },
-  "main": "./src/module.ts",
+  "main": "./dist/module.mjs",
+  "typesVersions": {
+    "*": {
+      ".": [
+        "./dist/types.d.mts"
+      ],
+      "runtime": [
+        "./dist/runtime/index.d.ts"
+      ]
+    }
+  },
   "files": [
-    "src",
-    "!src/**/*.spec.ts"
+    "dist",
+    "CHANGELOG.md"
   ],
   "scripts": {
+    "build": "nuxt-module-build prepare && nuxt-module-build build",
+    "prepack": "pnpm build",
     "test": "vitest run",
     "test:watch": "vitest"
   },
@@ -30,9 +48,18 @@
     "vue": "^3.5.0"
   },
   "devDependencies": {
+    "@cwa/nuxt": "^2.0.0-alpha.47",
+    "@nuxt/module-builder": "^1.0.4",
+    "@nuxt/schema": "^4.7.1",
     "@vitejs/plugin-vue": "^6.0.10",
     "@vue/test-utils": "^2.5.1",
+    "get-tsconfig": "^4.14.7",
     "happy-dom": "^21.0.4",
-    "vitest": "^5.0.5"
+    "nuxt": "^4.7.1",
+    "typescript": "^6.0.3",
+    "unbuild": "^3.6.1",
+    "vitest": "^5.0.5",
+    "vue": "^3.5.47",
+    "vue-tsc": "3.3.11"
   }
 }
