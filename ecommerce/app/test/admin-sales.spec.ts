@@ -2,7 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Sales from '../src/runtime/admin/sales.vue'
-import { cwa, resetNuxt, route } from './stubs/imports'
+import { cwa, resetNuxt, route, runtimeConfig } from './stubs/imports'
 import { adminStubs } from './stubs/cwa-admin'
 
 const ClientOnly = defineComponent({
@@ -236,7 +236,7 @@ describe('the sales admin page', () => {
     expect(chart.props('data')).toEqual([{ label: 'Jan 2026', netRevenue: 100, refunds: 0 }])
   })
 
-  it('ranks the books by net, with their bundle sales as a lighter part of each bar, and shows each format\'s share', async () => {
+  it('ranks the products by net, with their bundle sales as a lighter part of each bar, and shows each format\'s share', async () => {
     serve([
       row(),
       row({ bundleSku: 'BUNDLE-PDF', bundleTitle: 'The Ultimate Beekeeping Bundle', discount: 101, net: 1198 }),
@@ -247,24 +247,24 @@ describe('the sales admin page', () => {
     const wrapper = mount(Sales, { global })
     await flushPromises()
 
-    expect(bars(wrapper, 'By book')).toEqual([
+    expect(bars(wrapper, 'By product')).toEqual([
       { label: 'ABC', value: '£48.03', segments: [['own', 'full', '52.03%'], ['bundle', 'light', '47.97%']] },
       { label: 'The Beekeeping Handbook', value: '£23.67', segments: [['own', 'full', '24.34%'], ['bundle', 'light', '24.94%']] },
       { label: 'CBC', value: '£4.60', segments: [['bundle', 'light', '9.58%']] },
     ])
-    expect(wrapper.get('[data-chart="By book"] [data-chart-key]').text()).toContain('In a bundle')
+    expect(wrapper.get('[data-chart="By product"] [data-chart-key]').text()).toContain('In a bundle')
     expect(bars(wrapper, 'By format')).toEqual([
       { label: 'PDF', value: '£51.31 · 67%', segments: [['net', 'full', '100.00%']] },
       { label: 'EPUB', value: '£24.99 · 33%', segments: [['net', 'full', '48.70%']] },
     ])
   })
 
-  it('counts refunds against their book and format', async () => {
+  it('counts refunds against their product and format', async () => {
     serve([row({ net: 1299, discount: 0 }), row({ kind: 'refund', units: -1, gross: -1299, discount: 0, net: -1299 }), row({ sku: 'ABC-PDF', title: 'ABC', net: 500 })])
     const wrapper = mount(Sales, { global })
     await flushPromises()
 
-    expect(bars(wrapper, 'By book').map(bar => [bar.label, bar.value])).toEqual([['ABC', '£5.00'], ['The Beekeeping Handbook', '£0.00']])
+    expect(bars(wrapper, 'By product').map(bar => [bar.label, bar.value])).toEqual([['ABC', '£5.00'], ['The Beekeeping Handbook', '£0.00']])
   })
 
   it('keeps the rows in a collapsed table', async () => {
@@ -279,7 +279,7 @@ describe('the sales admin page', () => {
     expect(wrapper.find('table').exists()).toBe(false)
     await showDetails(wrapper)
 
-    expect(wrapper.findAll('thead th').map(th => th.text())).toEqual(['Book', 'Format', 'SKU', 'Sold', 'Type', 'Units', 'Gross', 'Discount', 'Net'])
+    expect(wrapper.findAll('thead th').map(th => th.text())).toEqual(['Product', 'Format', 'SKU', 'Sold', 'Type', 'Units', 'Gross', 'Discount', 'Net'])
     expect(cells(wrapper)).toEqual([
       ['The Beekeeping Handbook', 'PDF', 'BEE-PDF', 'On its own', 'Sale', '1', '£12.99', '£1.30', '£11.69'],
       ['The Beekeeping Handbook', 'PDF', 'BEE-PDF', 'In The Ultimate Beekeeping Bundle', 'Sale', '1', '£12.99', '£1.01', '£11.98'],
@@ -289,12 +289,30 @@ describe('the sales admin page', () => {
     expect(wrapper.find('table').exists()).toBe(false)
   })
 
+  it('names the products as the site does', async () => {
+    const ecommerce = runtimeConfig.public.ecommerce as Record<string, unknown>
+    ecommerce.productLabel = { singular: 'cheese', plural: 'cheeses' }
+    try {
+      serve([row()])
+      const wrapper = mount(Sales, { global })
+      await flushPromises()
+
+      expect(wrapper.findAll('h2').map(heading => heading.text())).toEqual(['Net revenue', 'By cheese', 'By format'])
+      expect(bars(wrapper, 'By cheese').map(bar => bar.label)).toEqual(['The Beekeeping Handbook'])
+      await showDetails(wrapper)
+      expect(wrapper.findAll('thead th').map(th => th.text())[0]).toBe('Cheese')
+    }
+    finally {
+      delete ecommerce.productLabel
+    }
+  })
+
   it('says when a period has no sales', async () => {
     serve([], summary({ totals: { netRevenue: 0, orders: 0, units: 0, refunds: 0, refundCount: 0, averageOrderValue: null }, previous: null, series: [] }))
     const wrapper = mount(Sales, { global })
     await flushPromises()
 
-    expect(wrapper.get('[data-chart="By book"]').text()).toContain('No sales in June 2026')
+    expect(wrapper.get('[data-chart="By product"]').text()).toContain('No sales in June 2026')
     expect(stats(wrapper)[4]).toEqual(['Avg order', '—', ''])
     await showDetails(wrapper)
     expect(cells(wrapper)).toEqual([['No sales in June 2026']])

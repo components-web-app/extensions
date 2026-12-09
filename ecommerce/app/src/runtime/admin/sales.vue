@@ -94,13 +94,13 @@
     <div class="ecommerce-sales__panels">
       <section class="ecommerce-sales__panel">
         <h2 class="ecommerce-sales__heading">
-          By book
+          {{ byProductLabel }}
         </h2>
         <EcommerceChart
           type="hbar"
-          label="By book"
-          :data="byBook"
-          :series="bookKeys"
+          :label="byProductLabel"
+          :data="byProduct"
+          :series="productKeys"
           :format="currencyFormat"
           :empty="emptyText"
         />
@@ -203,7 +203,8 @@ const NextIcon = chevron('M7.5 4.5 13 10l-5.5 5.5')
 const $cwa = useCwa()
 const route = useRoute()
 const router = useRouter()
-const { locale, currency: defaultCurrency } = useEcommerceConfig()
+const { locale, currency: defaultCurrency, productLabel } = useEcommerceConfig()
+const byProductLabel = `By ${productLabel.singular}`
 
 const kindOptions = [
   { label: 'Month', value: 'month' },
@@ -295,7 +296,7 @@ const revenueSeries = computed<ChartPoint[]>(() => (summary.value?.series ?? [])
   refunds: point.refunds ? -point.refunds : 0,
 })))
 
-const bookKeys = [
+const productKeys = [
   { key: 'own', label: 'On its own' },
   { key: 'bundle', label: 'In a bundle' },
 ]
@@ -306,14 +307,14 @@ function ranked(groups: Map<string, ChartPoint>, total: (point: ChartPoint) => n
   return [...groups.values()].sort((a, b) => total(b) - total(a))
 }
 
-const byBook = computed(() => {
-  const books = new Map<string, ChartPoint & { own: number, bundle: number }>()
+const byProduct = computed(() => {
+  const products = new Map<string, ChartPoint & { own: number, bundle: number }>()
   for (const row of rows.value) {
-    const book = books.get(row.title) ?? { label: row.title, own: 0, bundle: 0 }
-    book[row.bundleSku ? 'bundle' : 'own'] += row.net
-    books.set(row.title, book)
+    const product = products.get(row.title) ?? { label: row.title, own: 0, bundle: 0 }
+    product[row.bundleSku ? 'bundle' : 'own'] += row.net
+    products.set(row.title, product)
   }
-  return ranked(books, point => Number(point.own) + Number(point.bundle))
+  return ranked(products, point => Number(point.own) + Number(point.bundle))
 })
 
 const byFormat = computed(() => {
@@ -334,7 +335,7 @@ function formatShare(total: number) {
 }
 
 const columns = [
-  { key: 'title', label: 'Book' },
+  { key: 'title', label: productLabel.singular.charAt(0).toUpperCase() + productLabel.singular.slice(1) },
   { key: 'format', label: 'Format' },
   { key: 'sku', label: 'SKU' },
   { key: 'sold', label: 'Sold' },

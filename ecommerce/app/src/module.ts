@@ -1,6 +1,6 @@
 import { addComponentsDir, addImportsDir, addPlugin, addServerHandler, addTemplate, createResolver, defineNuxtModule, extendPages, hasNuxtModule, resolveAlias } from '@nuxt/kit'
 import { defu } from 'defu'
-import type { EcommercePublicConfig } from './runtime/composables/useEcommerceConfig'
+import type { EcommercePublicConfig, ProductLabel } from './runtime/composables/useEcommerceConfig'
 import { DEFAULT_CARD_BRANDS, type CardBrand } from './runtime/payment/card-brands'
 import { accountHeadings, accountMenu, ALWAYS_AVAILABLE_SECTIONS, disabledSections, type AccountHeadings, type AccountMenuOption, type AccountSection } from './runtime/account/sections'
 
@@ -48,6 +48,10 @@ export interface ModuleOptions {
     downloadNotice?: string
     receiptLabel?: string
   }
+  products?: {
+    /** What the site calls its products, as written mid-sentence, such as `{ singular: 'book', plural: 'books' }`. The plural defaults to the singular with an `s`. */
+    label?: { singular?: string, plural?: string }
+  }
   /** Two-letter codes of the countries listed first in address forms, in this order. New addresses start on the first. */
   commonCountries?: string[]
   /** IRI of a CWA form using `UserRegisterType`, for creating an account in the checkout. Empty offers sign-in only. */
@@ -92,6 +96,15 @@ function slotsModule(slots: Record<string, Record<string, string>>): string {
     return `${JSON.stringify(page)}:{${entries.join(',')}}`
   })
   return `${imports.map(line => `${line}\n`).join('')}export default {${pages.join(',')}}\n`
+}
+
+function productLabel(label: { singular?: string, plural?: string } | undefined): ProductLabel {
+  const singular = label?.singular?.trim() || 'product'
+  return { singular, plural: label?.plural?.trim() || `${singular}s` }
+}
+
+function capitalised(text: string) {
+  return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
 function shopPageCache({ basketPage, checkoutPage, accountPage }: Pick<ModuleOptions, 'basketPage' | 'checkoutPage' | 'accountPage'>): Record<string, false> {
@@ -152,6 +165,7 @@ export default defineNuxtModule<ModuleOptions>({
     const available: AccountSection[] = [...ALWAYS_AVAILABLE_SECTIONS, ...(options.changePasswordForm ? ['password' as const] : [])]
     const menu = accountMenu(options.accountPage || '/account', options.account?.menu, available)
     const offered = new Set(menu.map(entry => entry.section))
+    const products = productLabel(options.products?.label)
 
     addServerHandler({ route: '/.well-known/apple-developer-merchantid-domain-association', handler: resolve('./runtime/server/apple-pay-domain-association') })
 
@@ -177,6 +191,7 @@ export default defineNuxtModule<ModuleOptions>({
       receiptLabel: options.account?.receiptLabel ?? '',
       commonCountries: options.commonCountries ?? [],
       paymentMerchantName: options.payment.merchantName ?? '',
+      productLabel: products,
     })
 
     nuxt.options.build.transpile.push(resolve('./runtime'))
@@ -200,7 +215,7 @@ export default defineNuxtModule<ModuleOptions>({
           { key: 'formats', label: 'Formats and prices', file: resolve('./runtime/admin/ProductFormats.vue'), forTypesWithProperty: 'variants' },
         ],
         pageDataLists: [
-          { path: 'products', label: 'Products', forTypesWithProperty: 'variants', columns: [{ label: 'From', file: resolve('./runtime/admin/ProductPriceColumn.vue') }] },
+          { path: 'products', label: capitalised(products.plural), forTypesWithProperty: 'variants', columns: [{ label: 'From', file: resolve('./runtime/admin/ProductPriceColumn.vue') }] },
         ],
       })
     })

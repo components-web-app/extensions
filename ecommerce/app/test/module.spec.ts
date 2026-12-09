@@ -268,6 +268,23 @@ describe('module', () => {
     }])
   })
 
+  it('names the products list and the products as the site does', async () => {
+    const { nuxt, callHook } = await setup({ products: { label: { singular: 'cheese', plural: 'cheeses' } } })
+    const extensions: { pageDataLists?: { label: string }[] }[] = []
+    callHook('cwa:extend', (extension: { pageDataLists?: { label: string }[] }) => extensions.push(extension))
+
+    expect(extensions[0]!.pageDataLists!.map(list => list.label)).toEqual(['Cheeses'])
+    expect(nuxt.options.runtimeConfig.public.ecommerce?.productLabel).toEqual({ singular: 'cheese', plural: 'cheeses' })
+  })
+
+  it('makes the plural from the singular when the site gives only that, and calls them products by default', async () => {
+    const named = await setup({ products: { label: { singular: 'book' } } })
+    expect(named.nuxt.options.runtimeConfig.public.ecommerce?.productLabel).toEqual({ singular: 'book', plural: 'books' })
+
+    const unnamed = await setup()
+    expect(unnamed.nuxt.options.runtimeConfig.public.ecommerce?.productLabel).toEqual({ singular: 'product', plural: 'products' })
+  })
+
   it('keeps the shop\'s own paths out of the page cache wherever the site puts them', async () => {
     const { callHook } = await setup({ basketPage: '/cart', checkoutPage: '/pay', accountPage: '/me' })
     const extensions: { pageCache?: Record<string, false> }[] = []

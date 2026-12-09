@@ -2,6 +2,11 @@ import { useRuntimeConfig } from '#imports'
 import { accountHeadings, accountMenu, type AccountHeading, type AccountMenuEntry, type AccountPage } from '../account/sections'
 import { DEFAULT_CARD_BRANDS, isCardBrand, type CardBrand } from '../payment/card-brands'
 
+export interface ProductLabel {
+  singular: string
+  plural: string
+}
+
 export interface EcommercePublicConfig {
   locale: string
   currency: string
@@ -24,6 +29,7 @@ export interface EcommercePublicConfig {
   downloadNotice: string
   receiptLabel: string
   commonCountries: string[]
+  productLabel: ProductLabel
 }
 
 export type EcommerceConfig = Omit<EcommercePublicConfig, 'cardBrands'> & { cardBrands: CardBrand[] }
@@ -57,5 +63,9 @@ export function useEcommerceConfig(): EcommerceConfig {
     receiptLabel: ecommerce.receiptLabel || 'Download receipt',
     commonCountries: Array.isArray(ecommerce.commonCountries) ? ecommerce.commonCountries : [],
     paymentMerchantName: ecommerce.paymentMerchantName || '',
+    productLabel: {
+      singular: ecommerce.productLabel?.singular || 'product',
+      plural: ecommerce.productLabel?.plural || 'products',
+    },
   }
 }

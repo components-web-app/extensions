@@ -96,6 +96,7 @@ describe('useEcommerceConfig', () => {
         downloadNotice: '',
         receiptLabel: 'Download receipt',
         commonCountries: [],
+        productLabel: { singular: 'product', plural: 'products' },
       })
     }
     finally {

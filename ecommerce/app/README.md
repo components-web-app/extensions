@@ -36,6 +36,9 @@ export default defineNuxtConfig({
       receiptLabel: '',       // the receipt PDF's button; empty: 'Download receipt'
       downloadNotice: '',     // shown with an order's download buttons; empty: nothing
     },
+    products: {
+      label: { singular: 'product', plural: 'products' }, // as written mid-sentence; the plural defaults to the singular + 's'
+    },
     commonCountries: [],      // two-letter codes listed first in address forms; new addresses start on the first
     registerForm: '',         // IRI of a CWA form using UserRegisterType; empty offers sign-in only
     changePasswordForm: '',   // IRI of a CWA form using ChangePasswordType; empty leaves out the Change password page
@@ -419,14 +422,15 @@ never a route name. They are built from the CWA admin kit (`CwaAdminList`, `useC
   `?period=quarter&quarter=2026-Q2`, `?period=year&year=2026` or `?period=custom&from=…&to=…`, and `compare=off` when
   "Compare to previous period" is off. From `GET /reports/sales/summary`: Net revenue (with a sparkline), Orders, Units
   sold, Refunds and Avg order, each with its change on the period before, and a chart of net revenue with refunds as
-  muted bars below zero. From `GET /reports/sales`: By book (books ranked by net, bundle sales the lighter part of each
-  bar, refunds taken off) and By format (each format's net and share), and the rows in a table under Show details. Download
+  muted bars below zero. From `GET /reports/sales`: By product (products ranked by net, bundle sales the lighter part
+  of each bar, refunds taken off; named by `products.label`, such as "By book") and By format (each format's net and share), and the rows in a table under Show details. Download
   CSV saves the period's rows as `sales-<month|quarter|year|from-to-to>.csv` (`Accept: text/csv`, through
   `$cwa.cwaFetch`). Needs the bundle's sales report and summary.
-- **Products** (`/_cwa/ecommerce/products`): a page-data list from `@cwa/nuxt` of every page data type whose API docs
+- **Products** (`/_cwa/ecommerce/products`, its tab named by `products.label`'s plural): a page-data list from `@cwa/nuxt` of every page data type whose API docs
   list `variants`, with a From column (`runtime/admin/ProductPriceColumn.vue`: the lowest price of the active formats,
   "From £x", or "£x" when they all cost the same, "—" with none). A product opens in CWA's page-data dialog, which
-  edits its title and page.
+  edits its title and page. The list's own heading, search and count come from `@cwa/nuxt`, named after the page data
+  type.
 - **Formats and prices** (the page-data dialog's `formats` tab, for the same types): `runtime/admin/ProductFormats.vue`
   takes the page data's `iri` and `data` and saves as it goes, so its saves never count towards the dialog's Save: the
   On sale switch sends `PATCH {active}` when toggled (and is put back if that fails). The formats are a

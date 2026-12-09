@@ -23,6 +23,7 @@
 - With Tailwind, the package's source to add is `node_modules/@cwa/nuxt-ecommerce/dist/runtime`.
 
 ### Added
+- The `products.label` option (`{ singular, plural }`, default `product` and `products`) names the products: the Products tab in the E-commerce admin, the Sales page's By product chart and its table's first column.
 - `EcommerceChart`'s value axis steps in whole minor units from zero, so it no longer repeats a label such as £0.01, and shows a single zero line when every value is zero.
 - `@cwa/nuxt-ecommerce/runtime`: the helpers and types a provider module's runtime code needs (`useEcommerceConfig`, `loadScript`, `resetScripts`, `decimalAmount`, `describeError`, and the order, payment method and registry types).
 - The order confirmation and the checkout's errors are coloured panels with an icon (`EcommerceNotice`, themed with `--ecommerce-notice-*`): successful, unsuccessful, being confirmed or payment needed. A payment being confirmed updates by itself. `EcommerceOrderConfirmation` no longer takes `titleClass` or `linkClass`.
@@ -53,8 +54,8 @@
 - The confirmation shows how to pay an order awaiting an offline payment (the method's name and `instructions`), and
   says when the last payment is being confirmed or did not go through. It never trusts the return's `status`.
 - `EcommerceStat` (a figure with its change as ▲ or ▼ and a sparkline) and `EcommerceChart` (`line` and `bar` through Unovis in the browser only, `hbar` rankings in HTML), on the CwaUi kit's colours. Adds `@unovis/vue` and `@unovis/ts`.
-- The Sales admin's Month, Quarter, Year and Custom periods with previous and next, Compare to previous period, the totals with their changes, the net revenue chart, By book and By format, and the rows under Show details. Needs the bundle's `GET /reports/sales/summary`.
-- Sales admin (`/_cwa/ecommerce/sales`): a month's rows from the bundle's `GET /reports/sales` (book, format, SKU, sold on its own or in a bundle, sale or refund, units, gross, discount, net) with the month's sales, refunds and net revenue, and Download CSV. The month is in the address (`?month=`) and defaults to last month.
+- The Sales admin's Month, Quarter, Year and Custom periods with previous and next, Compare to previous period, the totals with their changes, the net revenue chart, By product and By format, and the rows under Show details. Needs the bundle's `GET /reports/sales/summary`.
+- Sales admin (`/_cwa/ecommerce/sales`): a month's rows from the bundle's `GET /reports/sales` (product, format, SKU, sold on its own or in a bundle, sale or refund, units, gross, discount, net) with the month's sales, refunds and net revenue, and Download CSV. The month is in the address (`?month=`) and defaults to last month.
 - The admin is the E-commerce area of `@cwa/nuxt` 2.0.0-alpha.43 (`label`, `description`, `icon: 'lucide:shopping-cart'`): Orders, Coupons and Payment methods as its admin pages, and Products as a page-data list of the types whose API docs list `variants`, with a From column (`ProductPriceColumn`).
 - Payment methods admin (`/_cwa/ecommerce/payment-methods`): list with search and sorting by position or name, and create, edit and delete, with the gateway's settings from its field descriptors (`CwaUiDescriptorFields`), secrets through `CwaUiSecretInput`, merge saves of the changed keys only, and Test connection. Needs the bundle's `GET /payment_methods` `search` and `order` parameters.
 - `ProductFormats` is the page-data dialog's Formats and prices tab (`pageDataTabs`, for types with `variants`), taking the page data's `iri` and `data`.
