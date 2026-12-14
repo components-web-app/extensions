@@ -34,6 +34,18 @@
           />
         </dd>
       </div>
+      <div
+        v-if="order.postage"
+        class="flex justify-between gap-4 py-1"
+      >
+        <dt>Postage</dt>
+        <dd>
+          <EcommercePrice
+            :amount="order.postage"
+            :currency="order.currency"
+          />
+        </dd>
+      </div>
       <div class="flex justify-between gap-4 py-1 font-bold">
         <dt>Total</dt>
         <dd>

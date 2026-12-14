@@ -43,6 +43,25 @@ describe('OrderConfirmation', () => {
     expect(calls.map(call => call.key)).toContain(current)
   })
 
+  it('shows the order\'s postage when there is any', async () => {
+    routeApi({ [`GET ${api}/_api/orders/o1`]: () => ({ ...paidOrder, postage: 350, total: 1349 }), [current]: () => basket(), [orderDownloads]: () => ({ member: [] }) })
+
+    const wrapper = mount(OrderConfirmation, { props: { orderId: 'o1' }, global })
+    await flushPromises()
+
+    expect(wrapper.text()).toMatch(/Postage\s*£3\.50/)
+    expect(wrapper.text()).toContain('£13.49')
+  })
+
+  it('shows no postage for an order without it', async () => {
+    routeApi({ [`GET ${api}/_api/orders/o1`]: () => paidOrder, [current]: () => basket(), [orderDownloads]: () => ({ member: [] }) })
+
+    const wrapper = mount(OrderConfirmation, { props: { orderId: 'o1' }, global })
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('Postage')
+  })
+
   it('offers a paid order\'s downloads with the site\'s notice, and a way to the order', async () => {
     const { ecommerce } = useRuntimeConfig().public as unknown as { ecommerce: Record<string, unknown> }
     ecommerce.downloadNotice = 'Downloading ends your right to cancel.'

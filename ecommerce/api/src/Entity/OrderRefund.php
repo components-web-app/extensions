@@ -41,6 +41,10 @@ class OrderRefund
     #[Groups(['order:read'])]
     private int $amount = 0;
 
+    #[ORM\Column(options: ['default' => 0])]
+    #[Groups(['order:read'])]
+    private int $postage = 0;
+
     #[ORM\Column(length: 255, nullable: true)]
     #[Groups(['order:read'])]
     private ?string $reason;
@@ -84,11 +88,12 @@ class OrderRefund
     private Collection $lines;
 
     /**
-     * @param array<int, int>|null $amounts minor units by order line position, or null for everything left
+     * @param array<int, int>|null $amounts minor units by order line position, or null for everything left, postage included
+     * @param int|null             $postage minor units of postage, or null for what is left of it when $amounts is null and none otherwise
      *
      * @throws RefundNotPossibleException
      */
-    public function __construct(Order $order, ?array $amounts, \DateTimeImmutable $refundedAt, ?string $reason = null, ?string $note = null, bool $removeDownloads = true)
+    public function __construct(Order $order, ?array $amounts, \DateTimeImmutable $refundedAt, ?string $reason = null, ?string $note = null, bool $removeDownloads = true, ?int $postage = null)
     {
         $this->order = $order;
         $this->number = $order->getRefunds()->count() + 1;
@@ -120,7 +125,14 @@ class OrderRefund
         if (null !== $amounts && [] !== $amounts) {
             throw new RefundNotPossibleException('One of the products is not in this order.');
         }
-        if ($this->lines->isEmpty()) {
+        $postageLeft = $order->getPostage() - $order->getRefundedPostage();
+        $postage ??= null === $amounts ? $postageLeft : 0;
+        if ($postage < 0 || $postage > $postageLeft) {
+            throw new RefundNotPossibleException('There is less than that left to refund on postage.');
+        }
+        $this->postage = $postage;
+        $this->amount += $postage;
+        if ($this->lines->isEmpty() && 0 === $postage) {
             throw new RefundNotPossibleException('Choose at least one product to refund.');
         }
     }
@@ -143,6 +155,11 @@ class OrderRefund
     public function getAmount(): int
     {
         return $this->amount;
+    }
+
+    public function getPostage(): int
+    {
+        return $this->postage;
     }
 
     public function getReason(): ?string

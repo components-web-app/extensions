@@ -195,6 +195,15 @@ describe('the sales admin page', () => {
     expect(wrapper.get('[data-stat-change]').attributes('aria-label')).toBe('Up 12% on May 2026')
   })
 
+  it('shows the postage taken, less postage refunded, when the shop charged any', async () => {
+    serve([], summary({ totals: { ...totals, postage: 700 }, previous: { from: '2026-05-01', to: '2026-05-31', totals: { netRevenue: 4550, orders: 4, units: 3, refunds: 0, refundCount: 0, averageOrderValue: 1138, postage: 350 } } }))
+    const wrapper = mount(Sales, { global })
+    await flushPromises()
+
+    expect(stats(wrapper).map(stat => stat[0])).toEqual(['Net revenue', 'Orders', 'Units sold', 'Refunds', 'Postage', 'Avg order'])
+    expect(stats(wrapper)[4]).toEqual(['Postage', '£7.00', '▲ 100%'])
+  })
+
   it('leaves out the changes when not comparing', async () => {
     serve([], summary({ previous: null }))
     const wrapper = mount(Sales, { global })

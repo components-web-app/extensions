@@ -141,9 +141,9 @@ class SalesSummaryTest extends FunctionalTestCase
     /**
      * @return array<string, ?int>
      */
-    private static function totals(int $netRevenue, int $orders, int $units, int $refunds, int $refundCount, ?int $averageOrderValue): array
+    private static function totals(int $netRevenue, int $orders, int $units, int $refunds, int $refundCount, ?int $averageOrderValue, int $postage = 0): array
     {
-        return ['netRevenue' => $netRevenue, 'orders' => $orders, 'units' => $units, 'refunds' => $refunds, 'refundCount' => $refundCount, 'averageOrderValue' => $averageOrderValue];
+        return ['netRevenue' => $netRevenue, 'orders' => $orders, 'units' => $units, 'refunds' => $refunds, 'refundCount' => $refundCount, 'averageOrderValue' => $averageOrderValue, 'postage' => $postage];
     }
 
     /**

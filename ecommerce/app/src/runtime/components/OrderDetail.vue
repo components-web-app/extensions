@@ -154,6 +154,20 @@
                   />
                 </td>
               </tr>
+              <tr v-if="order.postage">
+                <td
+                  colspan="3"
+                  :class="[cellClass, 'text-right']"
+                >
+                  Postage:
+                </td>
+                <td :class="[cellClass, 'text-right tabular-nums']">
+                  <EcommercePrice
+                    :amount="order.postage"
+                    :currency="order.currency"
+                  />
+                </td>
+              </tr>
               <tr>
                 <td
                   colspan="3"

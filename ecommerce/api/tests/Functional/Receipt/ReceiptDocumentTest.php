@@ -39,6 +39,19 @@ class ReceiptDocumentTest extends FunctionalTestCase
         }
     }
 
+    public function test_postage_is_its_own_line_on_the_receipt_and_its_refund_receipt_only_when_charged(): void
+    {
+        self::assertStringNotContainsString('Postage', self::text(self::receipt(), null));
+
+        $receipt = self::receipt(refundedAt: new \DateTimeImmutable('2026-12-08 10:00:00'), postage: 350);
+
+        self::assertStringContainsString('Postage 0% €3.50', self::text($receipt, null));
+        self::assertStringContainsString('Total paid €15.49', self::text($receipt, null));
+        self::assertStringContainsString('Postage 0% €3.50', self::text($receipt, 1));
+        self::assertStringContainsString('Total refunded €15.49', self::text($receipt, 1));
+        self::assertStringContainsString('Postage €3.50', self::text(self::receipt(vatNumber: null, postage: 350), null));
+    }
+
     public function test_a_shop_without_a_vat_number_issues_a_plain_receipt(): void
     {
         self::assertStringNotContainsString('VAT', self::text(self::receipt(vatNumber: null), null));
@@ -57,7 +70,7 @@ class ReceiptDocumentTest extends FunctionalTestCase
         return trim((string) preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags((string) preg_replace('#<style>.*?</style>#s', '', $pdf->html($receipt, $refund))))));
     }
 
-    private static function receipt(?\DateTimeImmutable $refundedAt = null, ?string $vatNumber = 'GB123456789'): Receipt
+    private static function receipt(?\DateTimeImmutable $refundedAt = null, ?string $vatNumber = 'GB123456789', int $postage = 0): Receipt
     {
         return new Receipt(
             number: 'TEST-000001',
@@ -72,12 +85,13 @@ class ReceiptDocumentTest extends FunctionalTestCase
             currency: 'EUR',
             subtotal: 1299,
             discount: 100,
-            total: 1199,
+            total: 1199 + $postage,
             couponCode: 'SPRING',
             payment: ['cardType' => 'Visa', 'lastFourDigits' => '0006'],
             vatRate: 0.0,
             vat: 0,
-            refunds: null === $refundedAt ? [] : [['number' => 'TEST-000001-R1', 'refundedAt' => $refundedAt, 'amount' => 1199, 'vat' => 0, 'reason' => null, 'removeDownloads' => true, 'lines' => [['title' => 'The Beekeeping Handbook', 'format' => 'PDF', 'quantity' => 1, 'amount' => 1199, 'vat' => 0]], 'pdfUrl' => null]],
+            refunds: null === $refundedAt ? [] : [['number' => 'TEST-000001-R1', 'refundedAt' => $refundedAt, 'amount' => 1199 + $postage, 'postage' => $postage, 'vat' => 0, 'reason' => null, 'removeDownloads' => true, 'lines' => [['title' => 'The Beekeeping Handbook', 'format' => 'PDF', 'quantity' => 1, 'amount' => 1199, 'vat' => 0]], 'pdfUrl' => null]],
+            postage: $postage,
         );
     }
 }

@@ -68,6 +68,13 @@
                     <td class="amount">{{ (vat ? line.amount - line.vat : line.amount)|ecommerce_money(receipt.currency) }}</td>
                 </tr>
             {% endfor %}
+            {% if refund.postage|default(0) > 0 %}
+                <tr>
+                    <td>Postage</td>
+                    {% if vat %}<td class="amount">{{ rate }}</td>{% endif %}
+                    <td class="amount">{{ (vat ? refund.postage - ecommerce_vat(refund.postage, receipt.vatRate) : refund.postage)|ecommerce_money(receipt.currency) }}</td>
+                </tr>
+            {% endif %}
         </tbody>
     </table>
     <table class="totals">
@@ -103,6 +110,16 @@
                     <td class="amount">{{ net|ecommerce_money(receipt.currency) }}</td>
                 </tr>
             {% endfor %}
+            {% if receipt.postage > 0 %}
+                <tr>
+                    <td>Postage</td>
+                    <td class="amount"></td>
+                    <td class="amount"></td>
+                    <td class="amount"></td>
+                    {% if vat %}<td class="amount">{{ rate }}</td>{% endif %}
+                    <td class="amount">{{ (vat ? receipt.postage - ecommerce_vat(receipt.postage, receipt.vatRate) : receipt.postage)|ecommerce_money(receipt.currency) }}</td>
+                </tr>
+            {% endif %}
         </tbody>
     </table>
     <table class="totals">

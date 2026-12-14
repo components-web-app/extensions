@@ -11,6 +11,12 @@
                 <td style="padding: 8px 0; border-bottom: 1px solid #e5e5e5; text-align: right; white-space: nowrap;">{{ line.amount|ecommerce_money(receipt.currency) }}</td>
             </tr>
         {% endfor %}
+        {% if refund.postage|default(0) > 0 %}
+            <tr>
+                <td style="padding: 8px 0; border-bottom: 1px solid #e5e5e5;">Postage</td>
+                <td style="padding: 8px 0; border-bottom: 1px solid #e5e5e5; text-align: right; white-space: nowrap;">{{ refund.postage|ecommerce_money(receipt.currency) }}</td>
+            </tr>
+        {% endif %}
         <tr>
             <td style="padding: 8px 0; font-weight: bold;">Total refunded</td>
             <td style="padding: 8px 0; text-align: right; font-weight: bold;">{{ refund.amount|ecommerce_money(receipt.currency) }}</td>

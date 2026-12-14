@@ -278,6 +278,76 @@ describe('the order dialog', () => {
     expect(wrapper.get('[data-refund-line="1"]').text()).toContain('£15.99 left of £20.99')
   })
 
+  function postageFields(wrapper: ReturnType<typeof mount>) {
+    const postage = wrapper.get('[data-refund-postage]')
+    return { postage, toggle: postage.findComponent({ name: 'CwaUiToggle' }), amount: () => postage.findComponent({ name: 'CwaUiInput' }) }
+  }
+
+  it('shows an order\'s postage in its totals and in the refunds that gave it back', async () => {
+    const wrapper = mountOrder(order({
+      postage: 350,
+      total: 3448,
+      refundedTotal: 350,
+      refundedPostage: 350,
+      refunds: [{ number: 1, amount: 350, postage: 350, reason: 'Arrived late', refundedAt: '2026-11-22T09:00:00+00:00', lines: [] }],
+    }))
+    await flushPromises()
+
+    expect(wrapper.get('[data-section="Totals"]').text()).toMatch(/Subtotal.*£33\.98.*Discount.*£3\.00.*Postage.*£3\.50.*Total.*£34\.48/)
+    expect(texts(wrapper.get('table[data-table="Refunds"]'), 'tbody tr[data-row]')[0]).toMatch(/SHOP-000042-R1.*Postage £3\.50.*£3\.50.*Arrived late/)
+    expect(wrapper.find('[data-refund-postage]').exists()).toBe(false)
+  })
+
+  it('shows no postage for an order without it', async () => {
+    const wrapper = mountOrder()
+    await flushPromises()
+
+    expect(wrapper.get('[data-section="Totals"]').text()).not.toContain('Postage')
+    expect(wrapper.find('[data-refund-postage]').exists()).toBe(false)
+  })
+
+  it('refunds postage with a product', async () => {
+    const wrapper = mountOrder(order({ postage: 350, total: 3448 }))
+    await flushPromises()
+
+    expect(postageFields(wrapper).postage.text()).toContain('Postage, £3.50')
+    lineFields(wrapper, 0).toggle.vm.$emit('update:modelValue', true)
+    postageFields(wrapper).toggle.vm.$emit('update:modelValue', true)
+    await flushPromises()
+    expect(postageFields(wrapper).amount().props('modelValue')).toBe('3.50')
+    await button(wrapper, 'Refund £13.49')!.trigger('click')
+
+    expect(adminItem.runAction).toHaveBeenLastCalledWith(expect.objectContaining({ body: { lines: [{ position: 0, amount: 999 }], postage: 350, reason: null, note: null, removeDownloads: true, refundedTotal: 0 } }))
+  })
+
+  it('refunds part of the postage on its own, keeping the downloads', async () => {
+    const wrapper = mountOrder(order({ postage: 350, total: 3448 }))
+    await flushPromises()
+
+    postageFields(wrapper).toggle.vm.$emit('update:modelValue', true)
+    await flushPromises()
+    postageFields(wrapper).amount().vm.$emit('update:modelValue', '2')
+    await flushPromises()
+    expect(wrapper.findAllComponents({ name: 'CwaUiToggle' }).some(node => node.props('label') === 'Remove downloads')).toBe(false)
+    await button(wrapper, 'Refund £2.00')!.trigger('click')
+
+    expect(adminItem.runAction).toHaveBeenLastCalledWith(expect.objectContaining({ body: { lines: [], postage: 200, reason: null, note: null, removeDownloads: false, refundedTotal: 0 } }))
+  })
+
+  it.each(['', '0', '-1', '1.51'])('won\'t refund "%s" of postage when £1.50 is left', async (value) => {
+    const wrapper = mountOrder(order({ postage: 350, total: 3448, refundedTotal: 200, refundedPostage: 200 }))
+    await flushPromises()
+
+    expect(postageFields(wrapper).postage.text()).toContain('Postage, £1.50 left of £3.50')
+    postageFields(wrapper).toggle.vm.$emit('update:modelValue', true)
+    await flushPromises()
+    postageFields(wrapper).amount().vm.$emit('update:modelValue', value)
+    await flushPromises()
+
+    expect(wrapper.get('[data-refund-problem], [data-stub="alert"]').text()).toContain('Enter an amount up to £1.50 for postage.')
+    expect(button(wrapper, 'Refund')!.attributes('disabled')).toBeDefined()
+  })
+
   const recordOnlyWarning = (processor: string) => `This records the refund on the website only. Refund the money yourself in ${processor}.`
 
   function confirmTexts() {

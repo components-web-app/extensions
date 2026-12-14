@@ -28,6 +28,7 @@ final readonly class OrderSnapshot
      * @param string|null             $email      defaults to the customer's
      * @param string|null             $couponCode defaults to the coupon's code
      * @param Coupon|null             $coupon     the site's coupon, when it has one, so the order counts as one of its uses
+     * @param int                     $postage    charged on top of the lines, in minor units
      */
     public function __construct(
         public string $number,
@@ -44,7 +45,11 @@ final readonly class OrderSnapshot
         public ?string $couponCode = null,
         public ?Coupon $coupon = null,
         public ReviewRequestState $reviewRequest = ReviewRequestState::Skipped,
+        public int $postage = 0,
     ) {
+        if ($postage < 0) {
+            throw new \InvalidArgumentException('Postage cannot be negative.');
+        }
         if ('' === $number || mb_strlen($number) > 32) {
             throw new \InvalidArgumentException('An order number has 1 to 32 characters.');
         }

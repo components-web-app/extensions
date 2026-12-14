@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.0-alpha.2 (2026-12-14)
+
+### Added
+- Postage on orders (#2). `Order` has `postage` (new column `ecommerce_order.postage`, default 0), included in its `total` (lines, less discount, plus postage), and `refundedPostage`. `OrderSnapshot` takes `postage`, so imported orders keep theirs to the penny; an imported refunded order, or one `recordRefund()` marks refunded, gives it back too.
+- Refunds can give postage back: `POST /orders/{id}/refund` takes `postage`, up to what is left of it (422 otherwise), and `lines` may be empty to refund postage only. An empty body refunds everything left, postage included, and an order becomes `refunded` only once its postage is. `OrderRefund` has `postage` (new column `ecommerce_order_refund.postage`, default 0), included in its `amount`; its constructor takes it last.
+- The sales summary's `totals` add `postage`: charged on the period's orders, less postage refunded in it. Net revenue and `PaymentReport` include postage; the rows of `GET /reports/sales` (`SalesReport`) never do.
+- Receipts (`postage`), receipt PDFs, order and refund emails show postage as its own line when there is any, with VAT at the shop's `vat_rate`. `Model\Receipt` takes `postage` last, 0 by default, and each of its `refunds` has `postage`.
+
+### Changed
+- `RefundInput::$lines` may be an empty list, as long as postage is refunded; a refund of nothing is still a 422 (`Choose at least one product to refund.`).
+
 ## 0.1.0-alpha.1 (2026-12-09)
 
 ### Breaking

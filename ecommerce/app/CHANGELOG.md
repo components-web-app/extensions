@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.2 (2026-12-14)
+
+### Added
+- Postage (#2), from the bundle's `postage` on orders, refunds and receipts. The order confirmation, the account's order page and the receipt show it as its own total when there is any. In the admin, an order shows it in its totals, a refund lists the postage it gave back, and the refund dialog offers Postage beside the products while any is left, so it can be refunded with them or on its own. The Sales page has a Postage figure, with its change, when the period or the one before charged any. `OrderResource`, `ReceiptResource` and its `refunds` have an optional `postage`.
+
 ## 0.1.0-alpha.1 (2026-12-09)
 
 ### Breaking

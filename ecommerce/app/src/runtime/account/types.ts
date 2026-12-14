@@ -41,9 +41,10 @@ export interface ReceiptResource {
   currency: string
   subtotal: number
   discount: number
+  postage?: number
   total: number
   couponCode?: string | null
   payment?: { cardType?: string | null, lastFourDigits?: string | null } | null
   pdfUrl?: string | null
-  refunds?: { number: string, refundedAt: string, amount: number, reason?: string | null, pdfUrl?: string | null }[]
+  refunds?: { number: string, refundedAt: string, amount: number, postage?: number, reason?: string | null, pdfUrl?: string | null }[]
 }

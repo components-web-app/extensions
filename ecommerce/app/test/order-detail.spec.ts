@@ -18,6 +18,16 @@ function rows(wrapper: ReturnType<typeof mount>) {
 describe('OrderDetail', () => {
   beforeEach(() => resetNuxt())
 
+  it('shows the order\'s postage in its totals', async () => {
+    routeApi({ [readOrder]: () => accountOrder({ postage: 350, total: 3448 }), [orderDownloads]: () => ({ member: [] }) })
+
+    const wrapper = mount(OrderDetail, { props: { orderId }, global })
+    await flushPromises()
+
+    const totals = wrapper.findAll('table.ecommerce-order-detail__items tfoot tr').map(row => row.text())
+    expect(totals).toEqual([expect.stringMatching(/Subtotal.*£33\.98/), expect.stringMatching(/Discount \(SPRING\).*£3\.00/), expect.stringMatching(/Postage.*£3\.50/), expect.stringMatching(/Total.*£34\.48/)])
+  })
+
   it('shows the order\'s lines in a table, with its totals, payment, billing address and receipt', async () => {
     routeApi({ [readOrder]: () => accountOrder(), [orderDownloads]: () => ({ member: [] }) })
 

@@ -250,7 +250,7 @@ final readonly class PaymentManager
             }
             $now = \DateTimeImmutable::createFromInterface($this->clock->now());
             try {
-                $refund = new OrderRefund($order, $input->amounts(), $now, self::text($input->reason), self::text($input->note), $input->removeDownloads);
+                $refund = new OrderRefund($order, $input->amounts(), $now, self::text($input->reason), self::text($input->note), $input->removeDownloads, $input->postage);
             } catch (RefundNotPossibleException $exception) {
                 return $exception;
             }

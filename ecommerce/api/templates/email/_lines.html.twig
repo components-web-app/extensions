@@ -17,6 +17,12 @@
             <td style="padding: 8px 0; text-align: right;">-{{ receipt.discount|ecommerce_money(receipt.currency) }}</td>
         </tr>
     {% endif %}
+    {% if receipt.postage > 0 %}
+        <tr>
+            <td style="padding: 8px 0;">Postage</td>
+            <td style="padding: 8px 0; text-align: right;">{{ receipt.postage|ecommerce_money(receipt.currency) }}</td>
+        </tr>
+    {% endif %}
     <tr>
         <td style="padding: 8px 0; font-weight: bold;">Total</td>
         <td style="padding: 8px 0; text-align: right; font-weight: bold;">{{ receipt.total|ecommerce_money(receipt.currency) }}</td>

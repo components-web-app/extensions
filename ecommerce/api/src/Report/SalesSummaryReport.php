@@ -49,7 +49,7 @@ final readonly class SalesSummaryReport
     }
 
     /**
-     * @return array{netRevenue: int, orders: int, units: int, refunds: int, refundCount: int, averageOrderValue: ?int}
+     * @return array{netRevenue: int, orders: int, units: int, refunds: int, refundCount: int, averageOrderValue: ?int, postage: int}
      */
     public function totals(ReportPeriod $period): array
     {
@@ -57,7 +57,7 @@ final readonly class SalesSummaryReport
     }
 
     /**
-     * @return array{totals: array{netRevenue: int, orders: int, units: int, refunds: int, refundCount: int, averageOrderValue: ?int}, series: list<array{period: string, netRevenue: int, refunds: int}>}
+     * @return array{totals: array{netRevenue: int, orders: int, units: int, refunds: int, refundCount: int, averageOrderValue: ?int, postage: int}, series: list<array{period: string, netRevenue: int, refunds: int}>}
      */
     public function summarise(ReportPeriod $period): array
     {
@@ -83,10 +83,10 @@ final readonly class SalesSummaryReport
     }
 
     /**
-     * @param list<array{at: \DateTimeImmutable, amount: int, units: int}> $sales
-     * @param list<array{at: \DateTimeImmutable, amount: int, units: int}> $refunds
+     * @param list<array{at: \DateTimeImmutable, amount: int, units: int, postage: int}> $sales
+     * @param list<array{at: \DateTimeImmutable, amount: int, units: int, postage: int}> $refunds
      *
-     * @return array{netRevenue: int, orders: int, units: int, refunds: int, refundCount: int, averageOrderValue: ?int}
+     * @return array{netRevenue: int, orders: int, units: int, refunds: int, refundCount: int, averageOrderValue: ?int, postage: int}
      */
     private static function sum(array $sales, array $refunds): array
     {
@@ -100,16 +100,17 @@ final readonly class SalesSummaryReport
             'refunds' => $refunded,
             'refundCount' => \count($refunds),
             'averageOrderValue' => [] === $sales ? null : (int) round($sold / \count($sales)),
+            'postage' => array_sum(array_column($sales, 'postage')) - array_sum(array_column($refunds, 'postage')),
         ];
     }
 
     /**
-     * @return list<array{at: \DateTimeImmutable, amount: int, units: int}>
+     * @return list<array{at: \DateTimeImmutable, amount: int, units: int, postage: int}>
      */
     private function sales(ReportPeriod $period): array
     {
         return $this->within($period, 'o.paidAt', $this->entityManager->createQueryBuilder()
-            ->select('o.paidAt AS at', 'o.total AS amount', 'COALESCE(SUM(line.quantity), 0) AS units')
+            ->select('o.paidAt AS at', 'o.total AS amount', 'COALESCE(SUM(line.quantity), 0) AS units', 'o.postage AS postage')
             ->from(Order::class, 'o')
             ->leftJoin('o.lines', 'line')
             ->where('o.state IN (:states)')
@@ -118,12 +119,12 @@ final readonly class SalesSummaryReport
     }
 
     /**
-     * @return list<array{at: \DateTimeImmutable, amount: int, units: int}>
+     * @return list<array{at: \DateTimeImmutable, amount: int, units: int, postage: int}>
      */
     private function refunds(ReportPeriod $period): array
     {
         return $this->within($period, 'refund.refundedAt', $this->entityManager->createQueryBuilder()
-            ->select('refund.refundedAt AS at', 'refund.amount AS amount', 'COALESCE(SUM(line.units), 0) AS units')
+            ->select('refund.refundedAt AS at', 'refund.amount AS amount', 'COALESCE(SUM(line.units), 0) AS units', 'refund.postage AS postage')
             ->from(OrderRefund::class, 'refund')
             ->innerJoin('refund.order', 'o')
             ->leftJoin('refund.lines', 'line')
@@ -131,7 +132,7 @@ final readonly class SalesSummaryReport
     }
 
     /**
-     * @return list<array{at: \DateTimeImmutable, amount: int, units: int}>
+     * @return list<array{at: \DateTimeImmutable, amount: int, units: int, postage: int}>
      */
     private function within(ReportPeriod $period, string $at, QueryBuilder $queryBuilder): array
     {
@@ -145,6 +146,6 @@ final readonly class SalesSummaryReport
             ->getQuery()
             ->getResult();
 
-        return array_map(static fn (array $row): array => ['at' => $row['at'], 'amount' => (int) $row['amount'], 'units' => (int) $row['units']], $rows);
+        return array_map(static fn (array $row): array => ['at' => $row['at'], 'amount' => (int) $row['amount'], 'units' => (int) $row['units'], 'postage' => (int) $row['postage']], $rows);
     }
 }

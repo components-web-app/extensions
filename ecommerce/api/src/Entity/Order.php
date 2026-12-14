@@ -235,6 +235,10 @@ class Order
     #[Groups(['order:read'])]
     private int $discount = 0;
 
+    #[ORM\Column(options: ['default' => 0])]
+    #[Groups(['order:read'])]
+    private int $postage = 0;
+
     #[ORM\Column]
     #[Groups(['order:read'])]
     private int $total = 0;
@@ -350,6 +354,8 @@ class Order
         foreach ($snapshot->lines as $position => $line) {
             $order->addLine(OrderLine::fromSnapshot($order, $position, $line));
         }
+        $order->postage = $snapshot->postage;
+        $order->total += $snapshot->postage;
         $order->coupon = $snapshot->coupon;
         $couponCode = $snapshot->couponCode ?? $snapshot->coupon?->getCode();
         $order->couponCode = null === $couponCode ? null : mb_substr(Coupon::normaliseCode($couponCode), 0, 64);
@@ -472,6 +478,22 @@ class Order
     public function getDiscount(): int
     {
         return $this->discount;
+    }
+
+    public function getPostage(): int
+    {
+        return $this->postage;
+    }
+
+    #[Groups(['order:read'])]
+    public function getRefundedPostage(): int
+    {
+        $refunded = 0;
+        foreach ($this->refunds as $refund) {
+            $refunded += $refund->getPostage();
+        }
+
+        return $refunded;
     }
 
     public function getTotal(): int

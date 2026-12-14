@@ -66,6 +66,25 @@ describe('Receipt', () => {
     expect(text).not.toContain('Refunded')
   })
 
+  it('shows postage as its own total when there is any', async () => {
+    routeApi({ [readReceipt]: () => receipt({ postage: 350, total: 3448 }) })
+
+    const wrapper = mount(Receipt, { props: { orderId }, global })
+    await flushPromises()
+
+    expect(wrapper.text()).toMatch(/Postage\s*£3\.50/)
+    expect(wrapper.text()).toContain('£34.48')
+  })
+
+  it('shows no postage when there is none', async () => {
+    routeApi({ [readReceipt]: () => receipt({ postage: 0 }) })
+
+    const wrapper = mount(Receipt, { props: { orderId }, global })
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('Postage')
+  })
+
   it('offers a refund\'s own receipt, and prints the original as issued', async () => {
     routeApi({ [readReceipt]: () => receipt({ refunds: [{ number: 'SHOP-000042-R1', refundedAt: '2026-11-22T09:00:00+00:00', amount: 500, reason: 'Goodwill gesture' }] }) })
 

@@ -9,7 +9,10 @@ Reason: {{ refund.reason }}
 {% for line in refund.lines %}
 - {{ line.title }} ({{ line.format }}){% if line.quantity > 1 %} × {{ line.quantity }}{% endif %}: {{ line.amount|ecommerce_money(receipt.currency) }}
 
-{% endfor %}
+{% endfor %}{% if refund.postage|default(0) > 0 %}
+Postage: {{ refund.postage|ecommerce_money(receipt.currency) }}
+
+{% endif %}
 Total refunded: {{ refund.amount|ecommerce_money(receipt.currency) }}
 {% if receipt.vatWording %}
 {{ receipt.vatWording }}

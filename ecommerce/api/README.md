@@ -440,15 +440,19 @@ An offline payment stays `pending`, and blocks other payments on its order, unti
 payment in progress). The reconcile command never abandons it, but cancels the order once it is unpaid for
 `unpaid_lifetime` only when it has no payment in progress, so an unpaid offline order stays until an admin acts.
 
-Admins refund some or all of a paid order with `POST /orders/{id}/refund`. An empty body refunds everything left.
-Otherwise:
-- `lines`: `{position, amount}` for each order line to refund, in minor units, up to what is left on it.
+Admins refund some or all of a paid order with `POST /orders/{id}/refund`. An empty body refunds everything left,
+postage included. Otherwise:
+- `lines`: `{position, amount}` for each order line to refund, in minor units, up to what is left on it. An empty list
+  refunds postage only.
+- `postage`: postage to refund, in minor units, up to what is left of it. By default, what is left when `lines` is
+  left out, and none when it is given.
 - `reason`: shown to the customer on the refund's email and receipt. `note`: only admins see it.
 - `removeDownloads` (default true): revokes the chosen lines' files, except those another line of the order still gives.
 - `refundedTotal`: the order's `refundedTotal` the admin was looking at. A 409 if it has changed since.
 
-Each refund is an `OrderRefund`, never changed later, and is in the order's `refunds`. The order stays `paid`, with a
-`refundedTotal`, until nothing is left, then becomes `refunded`. Copies count as returned in the reports only with the
+Each refund is an `OrderRefund`, never changed later, and is in the order's `refunds`, with its `amount` and the
+`postage` that amount includes. The order stays `paid`, with a `refundedTotal` and `refundedPostage`, until nothing is
+left, its postage included, then becomes `refunded`. Copies count as returned in the reports only with the
 refund that leaves nothing on their line; money back before that is a discount. A bundle's refund is split between its
 components in proportion to what is left of each one's allocation. Lines or amounts that cannot be refunded get a 422.
 
@@ -525,8 +529,8 @@ For admins only (403 for anyone else, 401 without credentials):
 ## Importing orders
 `Silverback\EcommerceBundle\Import\OrderImporter` brings settled orders over from another shop. Describe each with an
 `OrderSnapshot` of the values it was sold with: `number`, `customer` (a `Customer`, from `CurrentCustomer::of($user)`), `currency`, `billingAddress`, `createdAt`, `paidAt`,
-`state` (`paid`, or `refunded` with `refundedAt`), optional `email` (the customer's by default), `couponCode` and
-`coupon`, `reviewRequest` (default `skipped`, so an imported order is never asked for a review; `sent` or `pending`), a list of `OrderLineSnapshot` (`sku`, `title`, `format`, `unitPrice`, `quantity`, `discount`, optional
+`state` (`paid`, or `refunded` with `refundedAt`), optional `email` (the customer's by default), `postage` (in minor
+units, default 0), `couponCode` and `coupon`, `reviewRequest` (default `skipped`, so an imported order is never asked for a review; `sent` or `pending`), a list of `OrderLineSnapshot` (`sku`, `title`, `format`, `unitPrice`, `quantity`, `discount`, optional
 `variant` and, for a bundle line, a list of `AllocationSnapshot` with `sku`, `title`, `format`, `weight` and optional
 `variant`), and an optional `PaymentSnapshot` (`gateway`, the system it was taken through, `requestedAt`, and optional
 `completedAt`, `transactionId`, `statusDetail`, `cardType` and `lastFourDigits`).
@@ -540,7 +544,9 @@ $order = $importer->import(new OrderSnapshot(
 $entityManager->flush();
 ```
 `import()` persists the order, its lines, allocations and payment without flushing, and reads nothing from the
-variants: their prices and titles are left alone. A bundle line's total is split between its allocations by weight, or
+variants: their prices and titles are left alone. An order's `total` is its lines, less their discount, plus its
+`postage`. A line may sell a variant with no file, such as a paperback, active or not: it grants no download and still
+counts in the reports. A bundle line's total is split between its allocations by weight, or
 equally when every weight is 0. No workflow runs and no event is dispatched, so no email is sent and no download is
 granted (run `ecommerce:downloads:grant` afterwards), and the order number sequence is not moved. A payment cannot claim
 the configured gateway's name, so an imported order can never be refunded through it. `recordRefund()` marks an imported
@@ -557,6 +563,9 @@ changes never alter it.
 original stays as issued. Only the order's customer and admins get them (404 otherwise), and the receipt endpoint's
 `pdfUrl`, and each of its `refunds`' `pdfUrl`, link to them. Both PDFs use `templates/receipt/receipt.html.twig` and the API Components Bundle's email
 logo (PNG or JPEG). Without a `vat_number` they are plain receipts with no VAT columns.
+
+An order with postage has it on its receipt (`postage`), PDF and emails as a line of its own, and a refund that gives it
+back has it on the refund's. Postage takes the shop's `vat_rate`, like the goods it carries: none for a zero-rated shop.
 
 `GET /orders/{id}/receipt` returns the VAT receipt of a paid or refunded order to its customer and to admins (404
 otherwise): `number` (the order number), `state`, `paidAt`, `refundedAt`, `seller` (`name`, `address` and `vatNumber`
@@ -582,8 +591,9 @@ rows as CSV. `Report\SalesReport::rows($from, $until)` returns them for any othe
 
 `GET /reports/sales/summary` (admins only) takes the same period, counts the same way and returns, in the shop's
 `currency` and minor units, the period's `from`, `to` and `totals`: `netRevenue` (sales less refunds), `orders` (paid in
-the period), `units` (less those refunded), `refunds` and `refundCount` (refunded in the period) and
-`averageOrderValue` (sales over orders, or null). `series` has a point per day, or per month for a period over 92 days,
+the period), `units` (less those refunded), `refunds` and `refundCount` (refunded in the period),
+`averageOrderValue` (sales over orders, or null) and `postage` (charged on the period's orders, less postage refunded in
+it). Net revenue includes postage; the rows of `GET /reports/sales` never do, since postage is no product's revenue. `series` has a point per day, or per month for a period over 92 days,
 with `period` (`2026-07-01` or `2026-07`), `netRevenue` and `refunds`, empty ones at zero. `interval` says which.
 `?compare=previous` adds `previous` (`from`, `to` and `totals`) for the period before of the same length: the same
 number of calendar months for whole months, such as the month or quarter before, or else of days. Otherwise
@@ -673,6 +683,15 @@ renders with its components of the same names (its `cwaPages` option). Without t
 mapped, so the bundle runs on its own. The site makes the pages and the migration for the tables.
 
 ## Upgrading
+
+### To 0.1.0-alpha.2: postage
+Orders and refunds hold postage. Run `bin/console doctrine:migrations:diff`; on PostgreSQL it adds two columns, which
+leave existing orders and refunds with none:
+```sql
+ALTER TABLE ecommerce_order ADD postage INT DEFAULT 0 NOT NULL;
+ALTER TABLE ecommerce_order_refund ADD postage INT DEFAULT 0 NOT NULL;
+```
+The sales summary's `totals` gain `postage`, and `Model\Receipt` a `postage` argument, last and 0 by default.
 
 ### To the bundle's own customer
 In development versions before 0.1.0-alpha.1 the site's user was the customer: it implemented `Model\CustomerInterface`, was named in

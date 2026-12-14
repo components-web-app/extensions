@@ -19,11 +19,11 @@ use Symfony\Component\Serializer\Attribute\Groups;
 final readonly class Receipt
 {
     /**
-     * @param array{name: ?string, address: list<string>, vatNumber: ?string}                                                                                                                                                                      $seller
-     * @param array<string, ?string>                                                                                                                                                                                                               $billingAddress
-     * @param list<array{title: string, format: string, sku: string, quantity: int, unitPrice: int, subtotal: int, discount: int, total: int, vat: int}>                                                                                           $lines
-     * @param array{cardType: ?string, lastFourDigits: ?string}|null                                                                                                                                                                               $payment
-     * @param list<array{number: string, refundedAt: \DateTimeImmutable, amount: int, vat: int, reason: ?string, removeDownloads: bool, lines: list<array{title: string, format: string, quantity: int, amount: int, vat: int}>, pdfUrl: ?string}> $refunds
+     * @param array{name: ?string, address: list<string>, vatNumber: ?string}                                                                                                                                                                                     $seller
+     * @param array<string, ?string>                                                                                                                                                                                                                              $billingAddress
+     * @param list<array{title: string, format: string, sku: string, quantity: int, unitPrice: int, subtotal: int, discount: int, total: int, vat: int}>                                                                                                          $lines
+     * @param array{cardType: ?string, lastFourDigits: ?string}|null                                                                                                                                                                                              $payment
+     * @param list<array{number: string, refundedAt: \DateTimeImmutable, amount: int, postage?: int, vat: int, reason: ?string, removeDownloads: bool, lines: list<array{title: string, format: string, quantity: int, amount: int, vat: int}>, pdfUrl: ?string}> $refunds
      */
     public function __construct(
         #[Groups(['receipt:read'])]
@@ -64,6 +64,8 @@ final readonly class Receipt
         public ?string $pdfUrl = null,
         #[Groups(['receipt:read'])]
         public array $refunds = [],
+        #[Groups(['receipt:read'])]
+        public int $postage = 0,
     ) {
     }
 }

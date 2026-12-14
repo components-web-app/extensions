@@ -7,6 +7,9 @@ Subtotal: {{ receipt.subtotal|ecommerce_money(receipt.currency) }}
 {% if receipt.discount > 0 %}
 Discount{% if receipt.couponCode %} ({{ receipt.couponCode }}){% endif %}: -{{ receipt.discount|ecommerce_money(receipt.currency) }}
 {% endif %}
+{% if receipt.postage > 0 %}
+Postage: {{ receipt.postage|ecommerce_money(receipt.currency) }}
+{% endif %}
 Total: {{ receipt.total|ecommerce_money(receipt.currency) }}
 {% if receipt.vatWording %}
 {{ receipt.vatWording }}

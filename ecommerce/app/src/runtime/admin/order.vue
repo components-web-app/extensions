@@ -75,6 +75,8 @@
         v-if="paid && order"
         :order-lines="refundableLines"
         :refunded-total="order.refundedTotal ?? 0"
+        :postage="order.postage ?? 0"
+        :refunded-postage="order.refundedPostage ?? 0"
         :currency="order.currency ?? 'GBP'"
         :locale="locale"
         :running="actionRunning"
@@ -156,6 +158,7 @@ interface AdminOrderLine {
 interface AdminRefund {
   number: number
   amount: number
+  postage?: number
   reason?: string | null
   note?: string | null
   refundedAt: string
@@ -185,6 +188,7 @@ interface AdminOrder {
   'currency'?: string
   'subtotal'?: number
   'discount'?: number
+  'postage'?: number
   'total'?: number
   'couponCode'?: string | null
   'billingAddress'?: Partial<BillingAddress>
@@ -193,6 +197,7 @@ interface AdminOrder {
   'payments'?: AdminPayment[]
   'refunds'?: AdminRefund[]
   'refundedTotal'?: number
+  'refundedPostage'?: number
   'refundableThroughProvider'?: boolean
   'createdAt'?: string
   'paidAt'?: string | null
@@ -266,6 +271,7 @@ const lines = computed(() => (order.value?.lines ?? []).map(line => ({
 const totals = computed(() => [
   { label: 'Subtotal', value: amount(order.value?.subtotal) },
   { label: 'Discount', value: amount(order.value?.discount) },
+  ...(order.value?.postage ? [{ label: 'Postage', value: amount(order.value.postage) }] : []),
   { label: 'Total', value: amount(order.value?.total) },
   ...(order.value?.refundedTotal ? [{ label: 'Refunded', value: amount(order.value.refundedTotal) }] : []),
 ])
@@ -366,7 +372,10 @@ const refundColumns = [
 const refunds = computed(() => (order.value?.refunds ?? []).map(item => ({
   receipt: `${order.value?.number}-R${item.number}`,
   date: date(item.refundedAt),
-  items: item.lines.map(line => `${line.title} (${line.format}) ${amount(line.amount)}`).join(', '),
+  items: [
+    ...item.lines.map(line => `${line.title} (${line.format}) ${amount(line.amount)}`),
+    ...(item.postage ? [`Postage ${amount(item.postage)}`] : []),
+  ].join(', '),
   amount: amount(item.amount),
   reason: item.reason,
   note: item.note,

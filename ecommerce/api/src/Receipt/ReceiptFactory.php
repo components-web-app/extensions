@@ -108,7 +108,7 @@ final readonly class ReceiptFactory
             couponCode: $order->getCouponCode(),
             payment: $payment,
             vatRate: $vatRate,
-            vat: array_sum(array_column($lines, 'vat')),
+            vat: array_sum(array_column($lines, 'vat')) + VatCalculator::included($order->getPostage(), $vatRate),
             pdfUrl: $pdfUrl,
             refunds: array_values($order->getRefunds()->map(static function (OrderRefund $refund) use ($vatRate, $refundPdfUrl): array {
                 $lines = array_values($refund->getLines()->map(static fn (OrderRefundLine $line): array => [
@@ -123,13 +123,15 @@ final readonly class ReceiptFactory
                     'number' => $refund->getReceiptNumber(),
                     'refundedAt' => $refund->getRefundedAt(),
                     'amount' => $refund->getAmount(),
-                    'vat' => array_sum(array_column($lines, 'vat')),
+                    'postage' => $refund->getPostage(),
+                    'vat' => array_sum(array_column($lines, 'vat')) + VatCalculator::included($refund->getPostage(), $vatRate),
                     'reason' => $refund->getReason(),
                     'removeDownloads' => $refund->isRemoveDownloads(),
                     'lines' => $lines,
                     'pdfUrl' => null === $refundPdfUrl ? null : $refundPdfUrl($refund),
                 ];
             })->toArray()),
+            postage: $order->getPostage(),
         );
     }
 }

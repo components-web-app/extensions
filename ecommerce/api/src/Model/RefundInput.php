@@ -19,13 +19,18 @@ final class RefundInput
     /**
      * @var array<array-key, mixed>|null `{position, amount}` for each order line to refund, or null for everything left
      */
-    #[Assert\Count(min: 1, minMessage: 'Choose at least one product to refund.')]
     #[Assert\All([new Assert\Collection([
         'position' => [new Assert\NotNull(), new Assert\Type('int'), new Assert\PositiveOrZero()],
         'amount' => [new Assert\NotNull(), new Assert\Type('int'), new Assert\PositiveOrZero()],
     ])])]
     #[Assert\Unique(fields: ['position'])]
     public ?array $lines = null;
+
+    /**
+     * Postage to refund, in minor units: by default what is left of it when `lines` is null, and none otherwise.
+     */
+    #[Assert\PositiveOrZero]
+    public ?int $postage = null;
 
     /**
      * Shown to the customer on the refund's email and receipt.

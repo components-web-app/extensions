@@ -211,7 +211,7 @@ state badge), and the `--ecommerce-heading`, `--ecommerce-subheading`, `--ecomme
   first, in a table of number, date, billing name, total and state, with Show, and Pay for an unpaid order. Page
   numbers come from the collection's `view` and link to `?page=n`.
 - `/account/orders/:orderId`: the order's date, state and currency, Pay while it is unpaid, the billing address, an
-  Item / Price / Qty / Subtotal table with the totals, the payments, the notes and a link to the receipt (paid or
+  Item / Price / Qty / Subtotal table with the totals (postage among them when the order has any), the payments, the notes and a link to the receipt (paid or
   refunded). Each line of a paid order has a "Download file" button for each of its downloads
   (`GET /downloads?order=<iri>`, matched by the line's `sku` and `componentSkus`). The button asks for a signed link
   (`POST /downloads/{id}/link`) and goes to it, only if it is on the API's origin over `https`. A 403 whose problem
@@ -219,7 +219,8 @@ state badge), and the `--ecommerce-heading`, `--ecommerce-subheading`, `--ecomme
   writes for the customer; any other error shows a generic message. An `:orderId` that is not a UUID is taken as an
   order number (`GET /orders?mine=true&number=…`), as old order emails link to `/account/orders/<number>`, and the
   page moves to the order's own address.
-- `/account/orders/:orderId/receipt`: the receipt from `GET /orders/{id}/receipt`, with buttons to print it and download its PDF, and a
+- `/account/orders/:orderId/receipt`: the receipt from `GET /orders/{id}/receipt`, postage as its own total when there
+  is any, with buttons to print it and download its PDF, and a
   refunded order's refund receipt PDF. The original stays as issued. Printing
   a page with a receipt on it shows only the receipt, and other pages print as they are.
 - Pay goes to `/checkout?order=<id>`, where `EcommerceCheckout` (its `orderId` prop) takes payment of that unpaid
@@ -407,6 +408,9 @@ never a route name. They are built from the CWA admin kit (`CwaAdminList`, `useC
   API's 424) the dialog shows the reason and offers "Record it on the website only". Both need a reason and warn,
   inline and in the confirm, "This records the refund on the website only. Refund the money yourself in …", naming
   `payment.processor` or "your payment provider". A refund recorded only says so, and who recorded it, under its row.
+  An order with `postage` shows it in its totals, and a refund that gave it back lists it with the products. While any
+  is left (`postage` less `refundedPostage`), the refund dialog offers Postage beside the products, up to what is left,
+  so postage can be refunded with them or on its own (`postage` in the request).
 - **Coupons** (`/_cwa/coupons`): the coupons from `GET /coupons` with their discount, minimum, window and whether
   they are live, scheduled or ended, searched by code and sorted by code or end date. Create, edit and delete a
   coupon: code, percentage or fixed amount, minimum subtotal, the variants it is limited to, the total and
@@ -426,7 +430,8 @@ never a route name. They are built from the CWA admin kit (`CwaAdminList`, `useC
   stepped back and forward (not past the current one), last month by default. The address keeps it: `?month=2026-06`,
   `?period=quarter&quarter=2026-Q2`, `?period=year&year=2026` or `?period=custom&from=…&to=…`, and `compare=off` when
   "Compare to previous period" is off. From `GET /reports/sales/summary`: Net revenue (with a sparkline), Orders, Units
-  sold, Refunds and Avg order, each with its change on the period before, and a chart of net revenue with refunds as
+  sold, Refunds, Postage (only when the period or the one before charged any) and Avg order, each with its change on
+  the period before, and a chart of net revenue with refunds as
   muted bars below zero. From `GET /reports/sales`: By product (products ranked by net, bundle sales the lighter part
   of each bar, refunds taken off; named by `products.label`, such as "By book") and By format (each format's net and share), and the rows in a table under Show details. Download
   CSV saves the period's rows as `sales-<month|quarter|year|from-to-to>.csv` (`Accept: text/csv`, through

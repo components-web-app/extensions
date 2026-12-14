@@ -180,6 +180,18 @@
             />
           </dd>
         </div>
+        <div
+          v-if="receipt.postage"
+          class="flex justify-between gap-4 py-1"
+        >
+          <dt>Postage</dt>
+          <dd>
+            <EcommercePrice
+              :amount="receipt.postage"
+              :currency="receipt.currency"
+            />
+          </dd>
+        </div>
         <div class="flex justify-between gap-4 border-t border-[var(--ecommerce-divider-strong,rgb(0_0_0/0.2))] py-1 font-bold">
           <dt>Total</dt>
           <dd>

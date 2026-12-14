@@ -182,6 +182,7 @@ interface Totals {
   refunds: number
   refundCount: number
   averageOrderValue: number | null
+  postage?: number
 }
 
 interface Summary {
@@ -281,6 +282,7 @@ const stats = computed(() => {
     { label: 'Orders', value: count(totals?.orders), change: change(totals?.orders, previous?.orders) },
     { label: 'Units sold', value: count(totals?.units), change: change(totals?.units, previous?.units) },
     { label: 'Refunds', value: amount(totals?.refunds), change: change(totals?.refunds, previous?.refunds) },
+    ...(totals?.postage || previous?.postage ? [{ label: 'Postage', value: amount(totals?.postage ?? 0), change: change(totals?.postage ?? 0, previous?.postage) }] : []),
     { label: 'Avg order', value: amount(totals?.averageOrderValue), change: change(totals?.averageOrderValue, previous?.averageOrderValue) },
   ]
 })

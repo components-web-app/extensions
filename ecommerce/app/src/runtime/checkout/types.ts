@@ -55,6 +55,7 @@ export interface OrderResource {
   currency: string
   subtotal: number
   discount: number
+  postage?: number
   total: number
   couponCode?: string | null
   billingAddress?: BillingAddress
