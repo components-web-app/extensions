@@ -1,6 +1,6 @@
 {
   "name": "@cwa/nuxt-ecommerce",
-  "version": "0.1.0-alpha.1",
+  "version": "0.1.0-alpha.2",
   "description": "E-commerce for Components Web App sites: prices, basket, checkout, account downloads and admin",
   "license": "MIT",
   "type": "module",

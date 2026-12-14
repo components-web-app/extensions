@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.2 (2026-12-14)
+
+### Changed
+- Released with `components-web-app/ecommerce-bundle` 0.1.0-alpha.2, which adds postage to orders; nothing changes in this bundle.
+
 ## 0.1.0-alpha.1 (2026-12-09)
 
 ### Added
