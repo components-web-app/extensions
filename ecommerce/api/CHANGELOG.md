@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- The method an imported payment was taken with (#3). `PaymentSnapshot` takes optional `kind` (`Card` by default), `methodCode` and `methodName`, so the payment report groups the payment by its method rather than the import gateway, and it is labelled by its card or else its method name. A snapshot without them imports as before.
+- `OrderImporter::correctPayment()` corrects an imported order's payment, paid or refunded: its kind, method code and name, card type, last four digits and label. It refuses a payment taken through an installed gateway. No schema change.
+
 ## 0.1.0-alpha.2 (2026-12-14)
 
 ### Added

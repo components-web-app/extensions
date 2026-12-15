@@ -533,7 +533,10 @@ For admins only (403 for anyone else, 401 without credentials):
 units, default 0), `couponCode` and `coupon`, `reviewRequest` (default `skipped`, so an imported order is never asked for a review; `sent` or `pending`), a list of `OrderLineSnapshot` (`sku`, `title`, `format`, `unitPrice`, `quantity`, `discount`, optional
 `variant` and, for a bundle line, a list of `AllocationSnapshot` with `sku`, `title`, `format`, `weight` and optional
 `variant`), and an optional `PaymentSnapshot` (`gateway`, the system it was taken through, `requestedAt`, and optional
-`completedAt`, `transactionId`, `statusDetail`, `cardType` and `lastFourDigits`).
+`completedAt`, `transactionId`, `statusDetail`, `cardType`, `lastFourDigits`, `kind` (a `PaymentMethodKind`, `Card` by
+default), `methodCode` (1 to 64 characters) and `methodName`). The payment report groups an imported payment by its
+`methodCode`, or by its gateway when it has none. Its label is "Visa ending 4242" when it has a card type and last four
+digits, the card type alone, or else its `methodName`.
 ```php
 $order = $importer->import(new OrderSnapshot(
     number: 'OLD-1001', customer: $currentCustomer->of($user), currency: 'GBP', billingAddress: $address,
@@ -551,7 +554,10 @@ equally when every weight is 0. No workflow runs and no event is dispatched, so 
 granted (run `ecommerce:downloads:grant` afterwards), and the order number sequence is not moved. A payment cannot claim
 the configured gateway's name, so an imported order can never be refunded through it. `recordRefund()` marks an imported
 order refunded when it was refunded where it was paid, without a workflow or an event. It revokes the order's downloads
-at once, and marks the order and its payment refunded without flushing, so flush afterwards.
+at once, and marks the order and its payment refunded without flushing, so flush afterwards. `correctPayment()` corrects
+how an imported order's payment was taken, paid or refunded: its `kind`, `methodCode`, `methodName`, and optional
+`cardType`, `lastFourDigits` and `label`. Those left out are cleared, and the label is then built as on import. It
+refuses a payment taken through an installed gateway, and does not flush.
 
 ## Receipts
 An order's receipt is a snapshot: the items, prices, email and billing address are the order's own, and the seller, VAT

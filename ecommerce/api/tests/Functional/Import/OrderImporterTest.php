@@ -25,7 +25,11 @@ use Silverback\EcommerceBundle\Import\OrderImporter;
 use Silverback\EcommerceBundle\Import\OrderLineSnapshot;
 use Silverback\EcommerceBundle\Import\OrderSnapshot;
 use Silverback\EcommerceBundle\Import\PaymentSnapshot;
+use Silverback\EcommerceBundle\Entity\Payment;
 use Silverback\EcommerceBundle\Model\OrderState;
+use Silverback\EcommerceBundle\Model\PaymentMethodKind;
+use Silverback\EcommerceBundle\Report\PaymentReport;
+use Silverback\EcommerceBundle\Report\PaymentReportRow;
 use Silverback\EcommerceBundle\Tests\Functional\Download\DownloadTrait;
 use Silverback\EcommerceBundle\Tests\Functional\FunctionalTestCase;
 use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Entity\User;
@@ -163,6 +167,125 @@ class OrderImporterTest extends FunctionalTestCase
         new OrderSnapshot('1', new Customer(new User('ada', 'secret')), 'GBP', new BillingAddress(), new \DateTimeImmutable(), new \DateTimeImmutable(), [new OrderLineSnapshot('sku', 'Title', 'PDF', 100)], state: $state, refundedAt: $refundedAt);
     }
 
+    public function testAnImportedPaymentKeepsTheMethodItWasTakenWith(): void
+    {
+        $client = static::createClient();
+        self::catalogue($client);
+
+        $order = self::import(self::snapshot(self::variant('bee-pdf'), self::variant('bundle'), new PaymentSnapshot('sylius', new \DateTimeImmutable('2021-03-04 10:00:00'), kind: PaymentMethodKind::PayPal, methodCode: 'paypal', methodName: 'PayPal')));
+
+        self::assertSame([PaymentMethodKind::PayPal, 'paypal', 'PayPal', 'PayPal', null, null], self::method(self::paymentOf($order)));
+        self::assertSame([['sale', 'paypal', 3750]], self::paymentRows());
+    }
+
+    public function testAnImportedPaymentWithoutAMethodIsACardPaymentReportedUnderItsGateway(): void
+    {
+        $client = static::createClient();
+        self::catalogue($client);
+
+        $order = self::import(self::snapshot(self::variant('bee-pdf'), self::variant('bundle'), new PaymentSnapshot('sylius', new \DateTimeImmutable('2021-03-04 10:00:00'), cardType: 'Visa', lastFourDigits: '4242')));
+
+        self::assertSame([PaymentMethodKind::Card, null, null, 'Visa ending 4242', 'Visa', '4242'], self::method(self::paymentOf($order)));
+        self::assertSame([['sale', 'sylius', 3750]], self::paymentRows());
+    }
+
+    public function testAnImportedCardPaymentWithAMethodIsLabelledByItsCard(): void
+    {
+        $client = static::createClient();
+        self::catalogue($client);
+
+        $order = self::import(self::snapshot(self::variant('bee-pdf'), self::variant('bundle'), new PaymentSnapshot('sylius', new \DateTimeImmutable('2021-03-04 10:00:00'), cardType: 'Visa', lastFourDigits: '4242', methodCode: 'card', methodName: 'Card')));
+
+        self::assertSame([PaymentMethodKind::Card, 'card', 'Card', 'Visa ending 4242', 'Visa', '4242'], self::method(self::paymentOf($order)));
+        self::assertSame([['sale', 'card', 3750]], self::paymentRows());
+    }
+
+    public function testAnImportedPaymentCanBeCorrected(): void
+    {
+        $client = static::createClient();
+        self::catalogue($client);
+        $order = self::import(self::snapshot(self::variant('bee-pdf'), self::variant('bundle'), new PaymentSnapshot('sylius', new \DateTimeImmutable('2021-03-04 10:00:00'), cardType: 'Visa', lastFourDigits: '4242')));
+
+        self::importer()->correctPayment(self::findOrder(['@id' => '/orders/' . $order->getId()]), PaymentMethodKind::PayPal, 'paypal', 'PayPal');
+        self::entityManager()->flush();
+        self::entityManager()->clear();
+
+        self::assertSame([PaymentMethodKind::PayPal, 'paypal', 'PayPal', 'PayPal', null, null], self::method(self::paymentOf($order)));
+        self::assertSame([['sale', 'paypal', 3750]], self::paymentRows());
+    }
+
+    public function testACorrectionSetsTheCardAndAnyLabelGiven(): void
+    {
+        $client = static::createClient();
+        self::catalogue($client);
+        $order = self::import(self::snapshot(self::variant('bee-pdf'), self::variant('bundle'), new PaymentSnapshot('sylius', new \DateTimeImmutable('2021-03-04 10:00:00'), kind: PaymentMethodKind::PayPal, methodCode: 'paypal', methodName: 'PayPal')));
+
+        self::importer()->correctPayment(self::findOrder(['@id' => '/orders/' . $order->getId()]), PaymentMethodKind::Card, 'card', 'Card', 'Mastercard', '5454');
+        self::entityManager()->flush();
+        self::assertSame([PaymentMethodKind::Card, 'card', 'Card', 'Mastercard ending 5454', 'Mastercard', '5454'], self::method(self::paymentOf($order)));
+
+        self::importer()->correctPayment(self::findOrder(['@id' => '/orders/' . $order->getId()]), PaymentMethodKind::Offline, 'bank_transfer', 'Bank transfer', label: 'Paid by cheque');
+        self::entityManager()->flush();
+        self::assertSame([PaymentMethodKind::Offline, 'bank_transfer', 'Bank transfer', 'Paid by cheque', null, null], self::method(self::paymentOf($order)));
+    }
+
+    public function testCorrectingARefundedImportedOrdersPaymentMovesItsRefundToo(): void
+    {
+        $client = static::createClient();
+        self::catalogue($client);
+        $order = self::import(self::snapshot(self::variant('bee-pdf'), self::variant('bundle'), new PaymentSnapshot('sylius', new \DateTimeImmutable('2021-03-04 10:00:00')), OrderState::Refunded, new \DateTimeImmutable('2021-04-01 12:00:00')));
+
+        self::importer()->correctPayment(self::findOrder(['@id' => '/orders/' . $order->getId()]), PaymentMethodKind::PayPal, 'paypal', 'PayPal');
+        self::entityManager()->flush();
+
+        self::assertSame([['sale', 'paypal', 3750], ['refund', 'paypal', 3750]], self::paymentRows());
+    }
+
+    public function testAPaymentTakenThroughAnInstalledGatewayIsNotCorrected(): void
+    {
+        $client = static::createClient();
+        $order = self::findOrder(self::paidOrder($client, [self::createDownloadableVariant($client, 'bee-pdf', 1299, 'ebooks/bee.pdf')]));
+        $before = self::method($order->getPayments()->first() ?: throw new \LogicException());
+
+        try {
+            self::importer()->correctPayment($order, PaymentMethodKind::PayPal, 'paypal', 'PayPal');
+            self::fail('A live payment was corrected.');
+        } catch (\LogicException $e) {
+            self::assertStringContainsString('was not paid by an imported payment', $e->getMessage());
+        }
+
+        self::assertSame($before, self::method($order->getPayments()->first() ?: throw new \LogicException()));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function invalidMethodCodes(): iterable
+    {
+        yield 'empty' => [''];
+        yield 'over 64 characters' => [str_repeat('a', 65)];
+    }
+
+    #[DataProvider('invalidMethodCodes')]
+    public function testAnImportedPaymentNeedsAMethodCodeOf1To64Characters(string $code): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        new PaymentSnapshot('sylius', new \DateTimeImmutable(), methodCode: $code);
+    }
+
+    #[DataProvider('invalidMethodCodes')]
+    public function testACorrectionNeedsAMethodCodeOf1To64Characters(string $code): void
+    {
+        $client = static::createClient();
+        self::catalogue($client);
+        $order = self::import(self::snapshot(self::variant('bee-pdf'), self::variant('bundle'), new PaymentSnapshot('sylius', new \DateTimeImmutable('2021-03-04 10:00:00'))));
+
+        $this->expectException(\InvalidArgumentException::class);
+
+        self::importer()->correctPayment(self::findOrder(['@id' => '/orders/' . $order->getId()]), PaymentMethodKind::PayPal, $code, 'PayPal');
+    }
+
     private static function catalogue(Client $client): void
     {
         $components = [self::createDownloadableVariant($client, 'a', 500, 'ebooks/a.pdf'), self::createDownloadableVariant($client, 'b', 700, 'ebooks/b.pdf')];
@@ -235,5 +358,32 @@ class OrderImporterTest extends FunctionalTestCase
         \assert($variant instanceof ProductVariant);
 
         return $variant;
+    }
+
+    private static function paymentOf(Order $order): Payment
+    {
+        $payment = self::findOrder(['@id' => '/orders/' . $order->getId()])->getPayments()->first();
+        \assert($payment instanceof Payment);
+
+        return $payment;
+    }
+
+    /**
+     * @return array{PaymentMethodKind, ?string, ?string, ?string, ?string, ?string}
+     */
+    private static function method(Payment $payment): array
+    {
+        return [$payment->getKind(), $payment->getMethodCode(), $payment->getMethodName(), $payment->getLabel(), $payment->getCardType(), $payment->getLastFourDigits()];
+    }
+
+    /**
+     * @return list<array{string, string, int}>
+     */
+    private static function paymentRows(): array
+    {
+        $report = static::getContainer()->get(PaymentReport::class);
+        \assert($report instanceof PaymentReport);
+
+        return array_map(static fn (PaymentReportRow $row): array => [$row->kind, $row->method, $row->amount], $report->rows(new \DateTimeImmutable('2000-01-01'), new \DateTimeImmutable('2100-01-01')));
     }
 }

@@ -135,7 +135,9 @@ class Payment
      */
     public static function fromSnapshot(Order $order, PaymentSnapshot $snapshot): self
     {
-        $payment = new self($order, $snapshot->gateway, $snapshot->requestedAt);
+        $payment = new self($order, $snapshot->gateway, $snapshot->requestedAt, $snapshot->kind);
+        $payment->methodCode = $snapshot->methodCode;
+        $payment->methodName = null === $snapshot->methodName ? null : mb_substr($snapshot->methodName, 0, 255);
         $payment->status = OrderState::Refunded === $order->getState() ? PaymentStatus::Refunded : PaymentStatus::Succeeded;
         $payment->transactionId = null === $snapshot->transactionId ? null : mb_substr($snapshot->transactionId, 0, 64);
         $payment->describe(null, $snapshot->statusDetail);
@@ -144,6 +146,23 @@ class Payment
         $payment->refundedAt = $order->getRefundedAt();
 
         return $payment;
+    }
+
+    /**
+     * @internal OrderImporter is the only caller
+     */
+    public function correctImported(PaymentMethodKind $kind, ?string $methodCode, ?string $methodName, ?string $cardType, ?string $lastFourDigits, ?string $label): void
+    {
+        if (null !== $methodCode && ('' === $methodCode || mb_strlen($methodCode) > 64)) {
+            throw new \InvalidArgumentException('A payment method code has 1 to 64 characters.');
+        }
+        $this->kind = $kind;
+        $this->methodCode = $methodCode;
+        $this->methodName = null === $methodName ? null : mb_substr($methodName, 0, 255);
+        $this->cardType = null;
+        $this->lastFourDigits = null;
+        $this->label = null;
+        $this->identify($cardType, $lastFourDigits, $label);
     }
 
     /**

@@ -15,8 +15,10 @@ use Doctrine\ORM\EntityManagerInterface;
 use Silverback\EcommerceBundle\Download\DownloadEntitlements;
 use Silverback\EcommerceBundle\Entity\Order;
 use Silverback\EcommerceBundle\Model\OrderState;
+use Silverback\EcommerceBundle\Model\PaymentMethodKind;
 use Silverback\EcommerceBundle\Payment\Gateway\GatewayRegistry;
 use Silverback\EcommerceBundle\Receipt\ReceiptFactory;
+use Silverback\EcommerceBundle\Report\PaymentReport;
 
 final readonly class OrderImporter
 {
@@ -68,5 +70,22 @@ final readonly class OrderImporter
         $this->entitlements->revoke($order);
         $payment?->recordImportedRefund($refundedAt);
         $order->recordImportedRefund($refundedAt);
+    }
+
+    /**
+     * Corrects how the imported payment that paid the order was taken. Card details and a label left out are cleared, and
+     * the label is then built as on import.
+     *
+     * @throws \LogicException           when the order was not paid by an imported payment
+     * @throws \InvalidArgumentException when the method code is empty or over 64 characters
+     */
+    public function correctPayment(Order $order, PaymentMethodKind $kind, ?string $methodCode, ?string $methodName, ?string $cardType = null, ?string $lastFourDigits = null, ?string $label = null): void
+    {
+        $payment = PaymentReport::payingPayment($order);
+        if (null === $payment || $this->gateways->has($payment->getGateway())) {
+            throw new \LogicException(\sprintf('Order %s was not paid by an imported payment: it cannot be corrected.', $order->getNumber()));
+        }
+
+        $payment->correctImported($kind, $methodCode, $methodName, $cardType, $lastFourDigits, $label);
     }
 }
