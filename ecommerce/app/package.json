@@ -3,6 +3,11 @@
   "version": "0.1.0-alpha.3",
   "description": "E-commerce for Components Web App sites: prices, basket, checkout, account downloads and admin",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/components-web-app/extensions.git",
+    "directory": "ecommerce/app"
+  },
   "type": "module",
   "exports": {
     ".": {

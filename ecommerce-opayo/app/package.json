@@ -3,6 +3,11 @@
   "version": "0.1.0-alpha.3",
   "description": "Opayo Pi payments for @cwa/nuxt-ecommerce: the drop-in card form, PayPal, Apple Pay and Google Pay",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/components-web-app/extensions.git",
+    "directory": "ecommerce-opayo/app"
+  },
   "type": "module",
   "exports": {
     ".": {
