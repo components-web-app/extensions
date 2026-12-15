@@ -1,6 +1,6 @@
 {
   "name": "@cwa/nuxt-ecommerce-opayo",
-  "version": "0.1.0-alpha.2",
+  "version": "0.1.0-alpha.3",
   "description": "Opayo Pi payments for @cwa/nuxt-ecommerce: the drop-in card form, PayPal, Apple Pay and Google Pay",
   "license": "MIT",
   "type": "module",

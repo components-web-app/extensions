@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.3 (2026-12-15)
 
 ### Added
 - The method an imported payment was taken with (#3). `PaymentSnapshot` takes optional `kind` (`Card` by default), `methodCode` and `methodName`, so the payment report groups the payment by its method rather than the import gateway, and it is labelled by its card or else its method name. A snapshot without them imports as before.

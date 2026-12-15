@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.3 (2026-12-15)
+
+### Changed
+- Released with `components-web-app/ecommerce-bundle` 0.1.0-alpha.3, which records the method an imported payment was taken with; nothing changes in this module.
+
 ## 0.1.0-alpha.2 (2026-12-14)
 
 ### Added
