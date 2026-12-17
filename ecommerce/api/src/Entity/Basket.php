@@ -19,7 +19,7 @@ use ApiPlatform\Metadata\Post;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Entity\Utility\IdTrait;
+use Cwa\ApiBundle\Entity\Utility\IdTrait;
 use Silverback\EcommerceBundle\Model\CouponCode;
 use Silverback\EcommerceBundle\State\ApplyCouponProcessor;
 use Silverback\EcommerceBundle\State\BasketPostProcessor;

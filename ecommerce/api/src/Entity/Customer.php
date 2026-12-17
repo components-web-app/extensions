@@ -12,8 +12,8 @@
 namespace Silverback\EcommerceBundle\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
-use Silverback\ApiComponentsBundle\Entity\Utility\IdTrait;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Entity\Utility\IdTrait;
 
 /**
  * The shop's side of a CWA user: what baskets, orders, addresses, downloads and reviews belong to. Created the first

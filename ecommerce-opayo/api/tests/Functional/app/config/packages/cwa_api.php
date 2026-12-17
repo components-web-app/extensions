@@ -17,10 +17,10 @@ use Symfony\Component\HttpClient\MockHttpClient;
 return static function (ContainerConfigurator $container): void {
     $container->services()->set('test.mercure.http_client', MockHttpClient::class);
     $container->parameters()->set('env(MAILER_EMAIL)', 'Test Books <shop@example.com>');
-    $container->extension('silverback_api_components', [
+    $container->extension('cwa_api', [
         'website_name' => 'Test Books',
         'refresh_token' => [
-            'handler_id' => 'silverback.api_components.refresh_token.storage.doctrine',
+            'handler_id' => 'cwa_api.refresh_token.storage.doctrine',
             'options' => ['class' => RefreshToken::class],
             'cookie_name' => 'api_components',
             'ttl' => 604800,

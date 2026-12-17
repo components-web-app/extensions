@@ -11,7 +11,7 @@
 
 namespace Silverback\EcommerceBundle\DependencyInjection;
 
-use Silverback\ApiComponentsBundle\Helper\User\UserMailer;
+use Cwa\ApiBundle\Helper\User\UserMailer;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 

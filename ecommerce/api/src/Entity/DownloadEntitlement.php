@@ -19,7 +19,7 @@ use ApiPlatform\Metadata\Link;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\QueryParameter;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Entity\Utility\IdTrait;
+use Cwa\ApiBundle\Entity\Utility\IdTrait;
 use Silverback\EcommerceBundle\Model\DownloadLink;
 use Silverback\EcommerceBundle\State\DownloadLinkProcessor;
 use Symfony\Component\Serializer\Attribute\Groups;

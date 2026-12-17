@@ -22,7 +22,7 @@ use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\QueryParameter;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Entity\Utility\IdTrait;
+use Cwa\ApiBundle\Entity\Utility\IdTrait;
 use Silverback\EcommerceBundle\Model\PaymentMethodKind;
 use Silverback\EcommerceBundle\Payment\Gateway\ConnectionTestResult;
 use Silverback\EcommerceBundle\Serializer\AdminPaymentMethodContextBuilder;

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Breaking
+- Needs `components-web-app/api-components-bundle` 2.0.0-alpha.70 or later (`Cwa\ApiBundle`), as `components-web-app/ecommerce-bundle` does from this release. Nothing else changes in this bundle.
+
 ## 0.1.0-alpha.3 (2026-12-15)
 
 ### Changed

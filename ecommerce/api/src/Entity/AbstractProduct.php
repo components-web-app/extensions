@@ -15,7 +15,7 @@ use ApiPlatform\Metadata\ApiProperty;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractPageData;
+use Cwa\ApiBundle\Entity\Core\AbstractPageData;
 
 /**
  * The site's product page data extends this and is named by the product_class setting. A product with no page of its

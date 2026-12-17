@@ -12,7 +12,7 @@
 namespace Silverback\EcommerceBundle\Customer;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
 use Silverback\EcommerceBundle\Entity\Customer;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Contracts\Service\ResetInterface;

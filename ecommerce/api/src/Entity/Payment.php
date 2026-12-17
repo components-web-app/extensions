@@ -12,7 +12,7 @@
 namespace Silverback\EcommerceBundle\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Entity\Utility\IdTrait;
+use Cwa\ApiBundle\Entity\Utility\IdTrait;
 use Silverback\EcommerceBundle\Import\PaymentSnapshot;
 use Silverback\EcommerceBundle\Model\OrderState;
 use Silverback\EcommerceBundle\Model\PaymentMethodKind;

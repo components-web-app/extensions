@@ -13,7 +13,7 @@ namespace Silverback\EcommerceBundle\Tests;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
 use Silverback\EcommerceBundle\Entity\AbstractProduct;
 use Silverback\EcommerceBundle\EventListener\OrderEmailListener;
 use Silverback\EcommerceBundle\SilverbackEcommerceBundle;
@@ -52,7 +52,7 @@ class SilverbackEcommerceBundleTest extends TestCase
     public function test_the_user_class_must_extend_the_cwa_user(string $userClass): void
     {
         $this->expectException(InvalidConfigurationException::class);
-        $this->expectExceptionMessage(\sprintf('The user class "%s" must extend Silverback\ApiComponentsBundle\Entity\User\AbstractUser.', $userClass));
+        $this->expectExceptionMessage(\sprintf('The user class "%s" must extend Cwa\ApiBundle\Entity\User\AbstractUser.', $userClass));
 
         (new Processor())->processConfiguration(self::configuration(), [['user_class' => $userClass, 'product_class' => Product::class]]);
     }
@@ -85,7 +85,7 @@ class SilverbackEcommerceBundleTest extends TestCase
     public function test_a_user_class_from_the_api_components_bundle_must_extend_the_cwa_user(): void
     {
         $this->expectException(InvalidConfigurationException::class);
-        $this->expectExceptionMessage('The user class "stdClass" must extend Silverback\ApiComponentsBundle\Entity\User\AbstractUser.');
+        $this->expectExceptionMessage('The user class "stdClass" must extend Cwa\ApiBundle\Entity\User\AbstractUser.');
 
         self::prepended(['product_class' => Product::class], ['user' => ['class_name' => \stdClass::class]]);
     }
@@ -251,7 +251,7 @@ class SilverbackEcommerceBundleTest extends TestCase
         $builder->loadFromExtension('silverback_ecommerce', $config);
         if (null !== $apiComponents) {
             $builder->registerExtension(self::apiComponentsExtension());
-            $builder->loadFromExtension('silverback_api_components', $apiComponents);
+            $builder->loadFromExtension('cwa_api', $apiComponents);
         }
         $extension->prepend($builder);
 
@@ -291,7 +291,7 @@ class SilverbackEcommerceBundleTest extends TestCase
         $builder->loadFromExtension('silverback_ecommerce', ['user_class' => User::class, 'product_class' => Product::class]);
         if ($withApiComponents) {
             $builder->registerExtension(self::apiComponentsExtension());
-            $builder->loadFromExtension('silverback_api_components', ['user' => ['class_name' => User::class]]);
+            $builder->loadFromExtension('cwa_api', ['user' => ['class_name' => User::class]]);
         }
         $extension->prepend($builder);
 
@@ -320,7 +320,7 @@ class SilverbackEcommerceBundleTest extends TestCase
 
             public function getAlias(): string
             {
-                return 'silverback_api_components';
+                return 'cwa_api';
             }
         };
     }

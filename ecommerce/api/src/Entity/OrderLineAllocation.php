@@ -12,7 +12,7 @@
 namespace Silverback\EcommerceBundle\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Entity\Utility\IdTrait;
+use Cwa\ApiBundle\Entity\Utility\IdTrait;
 use Silverback\EcommerceBundle\Serializer\AdminOrderContextBuilder;
 use Symfony\Component\Serializer\Attribute\Groups;
 

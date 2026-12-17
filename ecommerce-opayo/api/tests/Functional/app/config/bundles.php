@@ -20,7 +20,7 @@ return [
     Lexik\Bundle\JWTAuthenticationBundle\LexikJWTAuthenticationBundle::class => ['all' => true],
     Cocur\Slugify\Bridge\Symfony\CocurSlugifyBundle::class => ['all' => true],
     Liip\ImagineBundle\LiipImagineBundle::class => ['all' => true],
-    Silverback\ApiComponentsBundle\SilverbackApiComponentsBundle::class => ['all' => true],
+    Cwa\ApiBundle\CwaApiBundle::class => ['all' => true],
     League\FlysystemBundle\FlysystemBundle::class => ['all' => true],
     DAMA\DoctrineTestBundle\DAMADoctrineTestBundle::class => ['test' => true],
     Silverback\EcommerceBundle\SilverbackEcommerceBundle::class => ['all' => true],

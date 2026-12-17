@@ -25,7 +25,7 @@ use ApiPlatform\Metadata\QueryParameter;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Entity\Utility\IdTrait;
+use Cwa\ApiBundle\Entity\Utility\IdTrait;
 use Silverback\EcommerceBundle\Doctrine\DateRangeFilter;
 use Silverback\EcommerceBundle\Doctrine\OwnOrdersFilter;
 use Silverback\EcommerceBundle\Idempotency\IdempotencyListener;

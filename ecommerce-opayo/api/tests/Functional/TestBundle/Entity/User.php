@@ -12,7 +12,7 @@
 namespace Silverback\EcommerceOpayoBundle\Tests\Functional\TestBundle\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
 use Silverback\EcommerceBundle\Model\NewsletterSubscriberInterface;
 
 #[ORM\Entity]

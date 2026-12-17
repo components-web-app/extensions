@@ -13,7 +13,7 @@ namespace Silverback\EcommerceBundle\Cwa;
 
 use ApiPlatform\Metadata\ApiResource;
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractComponent;
+use Cwa\ApiBundle\Entity\Core\AbstractComponent;
 
 /**
  * Places the basket on a CWA page. The front end's EcommerceBasket component renders it.

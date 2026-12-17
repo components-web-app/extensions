@@ -12,7 +12,7 @@
 namespace Silverback\EcommerceBundle\Tests\Functional\TestBundle\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
-use Silverback\ApiComponentsBundle\Entity\Core\AbstractRefreshToken;
+use Cwa\ApiBundle\Entity\Core\AbstractRefreshToken;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 #[ORM\Entity]

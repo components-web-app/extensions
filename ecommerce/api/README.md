@@ -31,7 +31,7 @@ The shop keeps its own customer, `Silverback\EcommerceBundle\Entity\Customer` (t
 one-to-one to the site's CWA user (`user_id`, unique, deleted with the user). Baskets, orders, saved addresses, downloads
 and reviews belong to the customer, and the site's user needs nothing from the bundle. The user class is the API
 Components Bundle's `user.class_name`, or `user_class` when it is set; either must extend
-`Silverback\ApiComponentsBundle\Entity\User\AbstractUser`, or the container fails to build. A signed-in user's customer is
+`Cwa\ApiBundle\Entity\User\AbstractUser`, or the container fails to build. A signed-in user's customer is
 created the first time they need one: their first basket, checkout, saved address or review, or signing in with a guest
 basket. Reading orders or downloads creates none. `Customer\CurrentCustomer` finds the signed-in user's (`get()`
 creates it, `find()` does not), and `of($user)` any user's, for imports; a created customer is saved with the next flush.
@@ -614,7 +614,7 @@ imported payment. Orders with nothing to pay add nothing. It has no endpoint.
 
 ## Emails
 They extend the API Components Bundle's email template, with its `website_name`, `emails.logo` and `emails.logo_width`,
-so overriding `@SilverbackApiComponents/emails/_template.html.twig` restyles them too. The order confirmation and the
+so overriding `@CwaApi/emails/_template.html.twig` restyles them too. The order confirmation and the
 refund email have their receipt PDF attached. If the PDF cannot be made, the email is sent without it and a critical
 error is logged.
 

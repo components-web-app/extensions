@@ -12,7 +12,7 @@
 namespace Silverback\EcommerceBundle;
 
 use League\Flysystem\FilesystemOperator;
-use Silverback\ApiComponentsBundle\Entity\User\AbstractUser;
+use Cwa\ApiBundle\Entity\User\AbstractUser;
 use Silverback\EcommerceBundle\Controller\DownloadController;
 use Silverback\EcommerceBundle\Coupon\CouponAttemptLimiter;
 use Silverback\EcommerceBundle\Customer\CurrentCustomer;
@@ -225,7 +225,7 @@ class SilverbackEcommerceBundle extends AbstractBundle
             'mapping' => ['paths' => [__DIR__ . '/Entity', __DIR__ . '/ApiResource']],
         ]);
 
-        if ($builder->hasExtension('silverback_api_components')) {
+        if ($builder->hasExtension('cwa_api')) {
             $builder->prependExtensionConfig('doctrine', [
                 'orm' => [
                     'mappings' => [
@@ -295,7 +295,7 @@ class SilverbackEcommerceBundle extends AbstractBundle
     private static function userClass(ContainerBuilder $builder): string
     {
         $class = null;
-        foreach ($builder->getExtensionConfig('silverback_api_components') as $config) {
+        foreach ($builder->getExtensionConfig('cwa_api') as $config) {
             $class = $config['user']['class_name'] ?? $class;
         }
         foreach ($builder->getExtensionConfig('silverback_ecommerce') as $config) {

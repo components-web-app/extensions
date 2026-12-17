@@ -10,7 +10,7 @@ other dependency.
 | `ecommerce` | A shop for digital goods: catalogue, basket, coupons, checkout, orders, downloads, receipts and sales reports | `components-web-app/ecommerce-bundle` | `@cwa/nuxt-ecommerce` |
 | `ecommerce-opayo` | Opayo Pi payments for `ecommerce`: cards with 3-D Secure, PayPal, Apple Pay and Google Pay | `components-web-app/ecommerce-opayo-bundle` | `@cwa/nuxt-ecommerce-opayo` |
 
-Both need `@cwa/nuxt` 2.0.0-alpha.45 and `components-web-app/api-components-bundle` 2.0.0-alpha.48 or later.
+Both need `@cwa/nuxt` 2.0.0-alpha.45 and `components-web-app/api-components-bundle` 2.0.0-alpha.70 or later (`Cwa\ApiBundle`); 0.1.0-alpha.3 and earlier need 2.0.0-alpha.48 up to alpha.69.
 
 ## Add one
 
