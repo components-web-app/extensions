@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.4 (2026-12-17)
+
+### Changed
+- Released with `components-web-app/ecommerce-bundle` 0.1.0-alpha.4, which needs api-components-bundle 2.0.0-alpha.70 (`Cwa\ApiBundle`); nothing changes in this module.
+
 ## 0.1.0-alpha.3 (2026-12-15)
 
 ### Changed

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.4 (2026-12-17)
 
 ### Breaking
 - Needs `components-web-app/api-components-bundle` 2.0.0-alpha.70 or later, which renames that bundle to `Cwa\ApiBundle` with no aliases. `AbstractProduct` and the other entities, the CWA components and the customer now use `Cwa\ApiBundle\…`. The bundle reads the API bundle's `cwa_api` config (was `silverback_api_components`), and emails extend `@CwaApi/emails/_template.html.twig`. A site's user must extend `Cwa\ApiBundle\Entity\User\AbstractUser`. Update the site to template 2.0.0-alpha.69 (api-components-bundle 2.0.0-alpha.70) with this release. Tables, routes and API paths are unchanged.

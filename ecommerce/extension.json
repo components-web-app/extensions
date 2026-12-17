@@ -3,12 +3,12 @@
   "description": "A shop for digital goods: catalogue, basket, coupons, checkout, orders, downloads, receipts and sales reports",
   "needs": [],
   "module": "2.0.0-alpha.45",
-  "bundle": "2.0.0-alpha.48",
+  "bundle": "2.0.0-alpha.70",
   "composer": {
-    "components-web-app/ecommerce-bundle": "^0.1.0-alpha.1"
+    "components-web-app/ecommerce-bundle": "^0.1.0-alpha.4"
   },
   "packages": {
-    "@cwa/nuxt-ecommerce": "^0.1.0-alpha.1"
+    "@cwa/nuxt-ecommerce": "^0.1.0-alpha.4"
   },
   "nuxtModules": [
     "@cwa/nuxt-ecommerce"
