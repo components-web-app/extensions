@@ -3,7 +3,11 @@
 ## 0.1.0-alpha.5 (2026-12-19)
 
 ### Changed
-- Released with `@cwa/nuxt-ecommerce` 0.1.0-alpha.5, whose admin needs `@cwa/nuxt` 2.0.0-alpha.62; nothing changes in this bundle.
+- Released with `@cwa/nuxt-ecommerce` 0.1.0-alpha.5, whose admin needs `@cwa/nuxt` 2.0.0-alpha.62.
+- Needs `components-web-app/api-components-bundle` 2.0.0-alpha.74 or later.
+
+### Fixed
+- Starting a payment, download links and other actions no longer answer 500 with API Platform 5.1, which api-components-bundle 2.0.0-alpha.74 fixes.
 
 ## 0.1.0-alpha.4 (2026-12-17)
 
