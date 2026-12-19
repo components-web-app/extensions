@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.5 (2026-12-19)
 
 ### Breaking
 - Needs `@cwa/nuxt` 2.0.0-alpha.62 or later, whose admin lists sort by their column headings.
