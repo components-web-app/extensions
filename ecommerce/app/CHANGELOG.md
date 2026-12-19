@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Breaking
+- Needs `@cwa/nuxt` 2.0.0-alpha.66 or later, whose extension areas can have a menu in a set order.
+
+### Added
+- Reviews admin (`/_cwa/ecommerce/reviews`): each review's product, rating, date and status, filtered by status, searched by title, text or author, and sorted by date or rating. A review opens to accept or reject it. Needs `components-web-app/ecommerce-bundle` of the same version, for the search and sorting.
+- The Reviews link counts the reviews waiting for moderation. It loads when the shop admin opens and follows each review accepted or rejected there.
+- The Sales report's Net revenue chart draws the previous period as a dotted line while comparing. Needs `components-web-app/ecommerce-bundle` of the same version.
+- `EcommerceChart` series take `dotted`, for a faded, dotted line that stops where it has no value.
+
+### Changed
+- The shop admin has a menu: Sales (with Orders, Coupons and Sales report as its tabs), the products list, Reviews and Payment methods. Every page keeps its address.
+- The Sales page is called Sales report.
+- The Sales report's collapsed Details table is now Sales by product and format, always shown: a row per product and format with its bundle sales and refunds, by net, with totals that add up to the net revenue. On a phone each row takes two lines. SKUs and which bundle a sale was in are in the CSV, which hasn't changed.
+
 ## 0.1.0-alpha.5 (2026-12-19)
 
 ### Breaking

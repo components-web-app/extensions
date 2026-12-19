@@ -87,24 +87,61 @@
         />
       </CwaUiFormSection>
       <CwaUiFormSection
-        title="Details"
+        :title="byProductAndFormatLabel"
         :col-span="2"
       >
-        <template #action>
-          <CwaUiButton
-            :label="detailsOpen ? 'Hide details' : 'Show details'"
-            variant="ghost"
-            :aria-expanded="detailsOpen ? 'true' : 'false'"
-            @click="detailsOpen = !detailsOpen"
-          />
-        </template>
         <CwaUiDataTable
-          v-if="detailsOpen"
-          label="Sales"
+          align-top
+          class="ecommerce-sales__table"
+          :label="byProductAndFormatLabel"
           :columns="columns"
           :rows="tableRows"
+          :summary="tableTotals"
           :empty="loading ? 'Loading…' : emptyText"
-        />
+        >
+          <template #cell="{ row, value }">
+            {{ value ?? (row.key ? '—' : '') }}
+          </template>
+        </CwaUiDataTable>
+        <div
+          v-if="tableRows.length"
+          class="ecommerce-sales__phone"
+        >
+          <ul
+            class="ecommerce-sales__list"
+            :aria-label="byProductAndFormatLabel"
+            data-sales-list
+          >
+            <li
+              v-for="row in tableRows"
+              :key="row.key"
+              class="ecommerce-sales__item"
+            >
+              <span class="ecommerce-sales__title">{{ row.title }}</span>
+              <span class="ecommerce-sales__amount">{{ row.net }}</span>
+              <span class="ecommerce-sales__sub">{{ row.format }} · {{ row.units }} {{ row.units === '1' ? 'unit' : 'units' }}</span>
+            </li>
+          </ul>
+          <dl
+            class="ecommerce-sales__totals"
+            data-sales-totals
+          >
+            <div
+              v-for="total in tableTotals"
+              :key="total.title"
+              class="ecommerce-sales__total"
+            >
+              <dt>{{ total.title }}</dt>
+              <dd>{{ total.net }}</dd>
+            </div>
+          </dl>
+        </div>
+        <p
+          v-else
+          class="ecommerce-sales__phone ecommerce-sales__empty"
+        >
+          {{ loading ? 'Loading…' : emptyText }}
+        </p>
       </CwaUiFormSection>
     </CwaUiSectionGrid>
   </div>
@@ -117,7 +154,7 @@ import type { CwaPeriod } from '#imports'
 import { useEcommerceConfig } from '../composables/useEcommerceConfig'
 import EcommerceChart from '../components/Chart.vue'
 import EcommerceStat from '../components/Stat.vue'
-import type { ChartPoint } from '../charts/types'
+import type { ChartPoint, ChartSeries } from '../charts/types'
 import { money } from './format'
 import { PERIOD_KEYS, fileSuffix, periodFromQuery, periodQuery, pointLabel, reportQuery } from './sales-period'
 
@@ -145,11 +182,17 @@ interface Totals {
   postage?: number
 }
 
+interface SeriesPoint {
+  period: string
+  netRevenue: number
+  refunds: number
+}
+
 interface Summary {
   currency: string
   totals: Totals
-  previous: { from: string, to: string, totals: Totals } | null
-  series: { period: string, netRevenue: number, refunds: number }[]
+  previous: { from: string, to: string, totals: Totals, series?: SeriesPoint[] } | null
+  series: SeriesPoint[]
 }
 
 const REPORT = '/reports/sales'
@@ -160,6 +203,7 @@ const route = useRoute()
 const router = useRouter()
 const { locale, currency: defaultCurrency, productLabel } = useEcommerceConfig()
 const byProductLabel = `By ${productLabel.singular}`
+const byProductAndFormatLabel = `Sales by ${productLabel.singular} and format`
 
 const periods = useCwaPeriods(locale)
 const period = computed(() => periodFromQuery(route.query, periods))
@@ -188,11 +232,11 @@ const loading = ref(false)
 const loadFailed = ref(false)
 const downloading = ref(false)
 const downloadFailed = ref(false)
-const detailsOpen = ref(false)
+const shownUnit = ref<CwaPeriod['unit']>(period.value.unit)
 
 const comparedTo = computed(() => {
   const previous = summary.value?.previous
-  return previous ? periods.name({ unit: period.value.unit, from: previous.from, to: previous.to }) : undefined
+  return previous ? periods.name({ unit: shownUnit.value, from: previous.from, to: previous.to }) : undefined
 })
 
 const shopCurrency = computed(() => summary.value?.currency ?? defaultCurrency)
@@ -231,15 +275,19 @@ const stats = computed<Figure[]>(() => {
   ]
 })
 
-const revenueKeys = [
-  { key: 'netRevenue', label: 'Net revenue' },
-  { key: 'refunds', label: 'Refunds', muted: true },
-]
+const previousSeries = computed(() => (compare.value && summary.value?.previous?.series) || [])
 
-const revenueSeries = computed<ChartPoint[]>(() => (summary.value?.series ?? []).map(point => ({
+const revenueKeys = computed<ChartSeries[]>(() => [
+  { key: 'netRevenue', label: 'Net revenue' },
+  ...(previousSeries.value.length ? [{ key: 'previous', label: comparedTo.value ?? '', dotted: true }] : []),
+  { key: 'refunds', label: 'Refunds', muted: true },
+])
+
+const revenueSeries = computed<ChartPoint[]>(() => (summary.value?.series ?? []).map((point, index) => ({
   label: pointLabel(point.period, locale),
   netRevenue: point.netRevenue,
   refunds: point.refunds ? -point.refunds : 0,
+  ...(previousSeries.value.length ? { previous: previousSeries.value[index]?.netRevenue } : {}),
 })))
 
 const productKeys = [
@@ -280,29 +328,89 @@ function formatShare(total: number) {
   return `${currencyFormat(total)} · ${new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(share)}`
 }
 
+const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+
 const columns = [
-  { key: 'title', label: productLabel.singular.charAt(0).toUpperCase() + productLabel.singular.slice(1) },
+  { key: 'title', label: capitalised(productLabel.singular) },
   { key: 'format', label: 'Format' },
-  { key: 'sku', label: 'SKU' },
-  { key: 'sold', label: 'Sold' },
-  { key: 'kind', label: 'Type' },
   { key: 'units', label: 'Units', align: 'end' as const },
   { key: 'gross', label: 'Gross', align: 'end' as const },
   { key: 'discount', label: 'Discount', align: 'end' as const },
+  { key: 'refunds', label: 'Refunds', align: 'end' as const },
   { key: 'net', label: 'Net', align: 'end' as const },
 ]
 
-const tableRows = computed(() => rows.value.map(row => ({
-  title: row.title,
-  format: row.format,
-  sku: row.sku,
-  sold: row.bundleTitle ? `In ${row.bundleTitle}` : 'On its own',
-  kind: row.kind === 'refund' ? 'Refund' : 'Sale',
-  units: String(row.units),
-  gross: money(row.gross, row.currency, locale),
-  discount: money(row.discount, row.currency, locale),
-  net: money(row.net, row.currency, locale),
+interface Sold {
+  units: number
+  gross: number
+  discount: number
+  refunds: number
+  net: number
+}
+
+interface SoldFormat extends Sold {
+  key: string
+  title: string
+  format: string
+  currency: string
+}
+
+function add(sold: Sold, other: Sold) {
+  sold.units += other.units
+  sold.gross += other.gross
+  sold.discount += other.discount
+  sold.refunds += other.refunds
+  sold.net += other.net
+}
+
+const soldFormats = computed(() => {
+  const formats = new Map<string, SoldFormat>()
+  for (const row of rows.value) {
+    const key = `${row.sku}|${row.currency}`
+    const sold = formats.get(key) ?? { key, title: row.title, format: row.format, currency: row.currency, units: 0, gross: 0, discount: 0, refunds: 0, net: 0 }
+    add(sold, row.kind === 'refund'
+      ? { units: row.units, gross: 0, discount: 0, refunds: -row.net, net: row.net }
+      : { units: row.units, gross: row.gross, discount: row.discount, refunds: 0, net: row.net })
+    formats.set(key, sold)
+  }
+  const foreign = (sold: SoldFormat) => Number(sold.currency !== shopCurrency.value)
+  return [...formats.values()].sort((a, b) => foreign(a) - foreign(b) || b.net - a.net)
+})
+
+function figures(sold: Sold, currency: string) {
+  return {
+    units: String(sold.units),
+    gross: money(sold.gross, currency, locale),
+    discount: sold.discount ? money(sold.discount, currency, locale) : undefined,
+    refunds: sold.refunds ? money(sold.refunds, currency, locale) : undefined,
+    net: money(sold.net, currency, locale),
+  }
+}
+
+const tableRows = computed(() => soldFormats.value.map(sold => ({
+  key: sold.key,
+  title: sold.title,
+  format: sold.format,
+  ...figures(sold, sold.currency),
 })))
+
+const tableTotals = computed<{ title: string, net?: string }[]>(() => {
+  const totals = summary.value?.totals
+  if (!totals || !soldFormats.value.length) {
+    return []
+  }
+  const products: Sold = { units: 0, gross: 0, discount: 0, refunds: 0, net: 0 }
+  soldFormats.value.filter(sold => sold.currency === shopCurrency.value).forEach(sold => add(products, sold))
+  const net = currencyFormat(totals.netRevenue)
+  if (!totals.postage) {
+    return [{ ...figures(products, shopCurrency.value), title: 'Net revenue', net }]
+  }
+  return [
+    { title: capitalised(productLabel.plural), ...figures(products, shopCurrency.value) },
+    { title: 'Postage', net: currencyFormat(totals.postage) },
+    { title: 'Net revenue', net },
+  ]
+})
 
 let request = 0
 
@@ -313,7 +421,8 @@ async function fetchData<T>(path: string) {
 
 async function load() {
   const current = ++request
-  const query = reportQuery(period.value)
+  const shown = period.value
+  const query = reportQuery(shown)
   loading.value = true
   loadFailed.value = false
   try {
@@ -323,6 +432,7 @@ async function load() {
     ])
     if (current === request) {
       summary.value = nextSummary
+      shownUnit.value = shown.unit
       rows.value = report?.member ?? []
     }
   }
@@ -391,6 +501,80 @@ watch(() => `${reportQuery(period.value)}|${compare.value}`, load, { immediate: 
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
   gap: 2px;
+}
+
+.ecommerce-sales__table {
+  display: none;
+}
+
+.ecommerce-sales__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ecommerce-sales__item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: calc(var(--cwa-spacing) * 0.5) calc(var(--cwa-spacing) * 4);
+  padding: calc(var(--cwa-spacing) * 2.5) 0;
+  border-bottom: 1px solid var(--cwa-color-surface-raised);
+  font-size: var(--cwa-text-control);
+}
+
+.ecommerce-sales__item:last-child {
+  border-bottom: 0;
+}
+
+.ecommerce-sales__title {
+  overflow-wrap: anywhere;
+}
+
+.ecommerce-sales__amount,
+.ecommerce-sales__total dd {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ecommerce-sales__sub {
+  grid-column: 1 / -1;
+  font-size: var(--cwa-text-helper);
+  color: var(--cwa-color-fg-muted);
+}
+
+.ecommerce-sales__totals {
+  margin: 0;
+  padding-top: calc(var(--cwa-spacing) * 2);
+  border-top: 2px solid var(--cwa-color-fg-muted);
+  font-size: var(--cwa-text-control);
+  font-weight: 600;
+}
+
+.ecommerce-sales__total {
+  display: flex;
+  justify-content: space-between;
+  gap: calc(var(--cwa-spacing) * 4);
+  padding: calc(var(--cwa-spacing) * 1) 0;
+}
+
+.ecommerce-sales__total dd {
+  margin: 0;
+}
+
+.ecommerce-sales__empty {
+  margin: 0;
+  font-size: var(--cwa-text-control);
+  color: var(--cwa-color-fg-muted);
+}
+
+@media (min-width: 768px) {
+  .ecommerce-sales__table {
+    display: block;
+  }
+
+  .ecommerce-sales__phone {
+    display: none;
+  }
 }
 
 @media (min-width: 640px) {

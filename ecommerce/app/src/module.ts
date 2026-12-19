@@ -201,21 +201,23 @@ export default defineNuxtModule<ModuleOptions>({
         name: '@cwa/nuxt-ecommerce',
         prefix: 'Ecommerce',
         label: 'E-commerce',
-        description: 'Orders, coupons, payment methods, products and sales.',
+        description: 'Orders, coupons, sales, reviews, payment methods and products.',
         icon: 'lucide:shopping-cart',
         dir: resolve('./runtime/cwa'),
         pageCache: shopPageCache(options),
         adminPages: [
-          { path: 'orders', label: 'Orders', file: resolve('./runtime/admin/orders.vue'), item: resolve('./runtime/admin/order.vue') },
-          { path: 'coupons', label: 'Coupons', file: resolve('./runtime/admin/coupons.vue'), item: resolve('./runtime/admin/coupon.vue') },
+          { path: 'orders', label: 'Orders', group: 'Sales', position: 1, file: resolve('./runtime/admin/orders.vue'), item: resolve('./runtime/admin/order.vue') },
+          { path: 'coupons', label: 'Coupons', group: 'Sales', position: 2, file: resolve('./runtime/admin/coupons.vue'), item: resolve('./runtime/admin/coupon.vue') },
+          { path: 'sales', label: 'Sales report', group: 'Sales', position: 3, file: resolve('./runtime/admin/sales.vue') },
+          { path: 'reviews', label: 'Reviews', file: resolve('./runtime/admin/reviews.vue'), item: resolve('./runtime/admin/review.vue') },
           { path: 'payment-methods', label: 'Payment methods', file: resolve('./runtime/admin/payment-methods.vue'), item: resolve('./runtime/admin/payment-method.vue') },
-          { path: 'sales', label: 'Sales', file: resolve('./runtime/admin/sales.vue') },
         ],
+        counts: resolve('./runtime/admin/counts'),
         pageDataTabs: [
           { key: 'formats', label: 'Formats and prices', file: resolve('./runtime/admin/ProductFormats.vue'), forTypesWithProperty: 'variants' },
         ],
         pageDataLists: [
-          { path: 'products', label: capitalised(products.plural), forTypesWithProperty: 'variants', columns: [{ label: 'From', file: resolve('./runtime/admin/ProductPriceColumn.vue') }] },
+          { path: 'products', label: capitalised(products.plural), position: 4, forTypesWithProperty: 'variants', columns: [{ label: 'From', file: resolve('./runtime/admin/ProductPriceColumn.vue') }] },
         ],
       })
     })

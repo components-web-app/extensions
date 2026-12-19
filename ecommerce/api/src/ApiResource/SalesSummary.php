@@ -45,7 +45,7 @@ use Symfony\Component\Validator\Constraints as Assert;
                 ),
                 'compare' => new QueryParameter(
                     schema: ['type' => 'string', 'enum' => [self::COMPARE_PREVIOUS]],
-                    description: 'previous adds the totals of the period before, of the same number of calendar months for whole months, or else of days.',
+                    description: 'previous adds the totals and series of the period before, of the same number of calendar months for whole months, or else of days.',
                     constraints: [new Assert\Choice(choices: [self::COMPARE_PREVIOUS], message: 'Use previous.')],
                 ),
             ],
@@ -63,7 +63,7 @@ final readonly class SalesSummary
      * @param string                                                                                                                                                               $to       the last day, included
      * @param string                                                                                                                                                               $interval day, or month for a period over 92 days
      * @param array{netRevenue: int, orders: int, units: int, refunds: int, refundCount: int, averageOrderValue: ?int, postage: int}                                               $totals   orders paid in the period; net revenue, units and postage less what was refunded in it
-     * @param array{from: string, to: string, totals: array{netRevenue: int, orders: int, units: int, refunds: int, refundCount: int, averageOrderValue: ?int, postage: int}}|null $previous
+     * @param array{from: string, to: string, totals: array{netRevenue: int, orders: int, units: int, refunds: int, refundCount: int, averageOrderValue: ?int, postage: int}, series: list<array{period: string, netRevenue: int, refunds: int}>}|null $previous
      * @param list<array{period: string, netRevenue: int, refunds: int}>                                                                                                           $series   a point per day or month, empty ones included
      */
     public function __construct(

@@ -66,6 +66,59 @@ class ProductReviewAccessTest extends FunctionalTestCase
         self::assertSame(['day 2', 'day 1'], array_column($second['member'], 'title'));
     }
 
+    public function test_an_admin_list_chooses_its_page_size_and_learns_the_filters_it_can_offer(): void
+    {
+        $client = static::createClient();
+        $product = self::createProduct($client);
+        for ($day = 1; $day <= 12; ++$day) {
+            self::storeReview($product, 5, ReviewStatus::New, \sprintf('2026-01-%02d', $day));
+        }
+
+        $collection = $client->request('GET', '/product_reviews?status=new&perPage=20', self::ADMIN)->toArray();
+        self::assertCount(12, $collection['member']);
+        $variables = array_column($collection['search']['mapping'], 'variable');
+        foreach (['status', 'order[createdAt]', 'order[rating]'] as $variable) {
+            self::assertContains($variable, $variables);
+        }
+    }
+
+    public function test_reviews_sort_by_date_or_rating(): void
+    {
+        $client = static::createClient();
+        $product = self::createProduct($client);
+        self::storeReview($product, 3, ReviewStatus::Accepted, '2026-01-01', title: 'first');
+        self::storeReview($product, 5, ReviewStatus::Accepted, '2026-01-02', title: 'second');
+        self::storeReview($product, 1, ReviewStatus::Accepted, '2026-01-03', title: 'third');
+
+        $titles = static fn (string $query): array => array_column($client->request('GET', '/product_reviews?' . $query, self::ADMIN)->toArray()['member'], 'title');
+        self::assertSame(['first', 'second', 'third'], $titles('order[createdAt]=asc'));
+        self::assertSame(['third', 'second', 'first'], $titles('order[createdAt]=desc'));
+        self::assertSame(['third', 'first', 'second'], $titles('order[rating]=asc'));
+        self::assertSame(['second', 'first', 'third'], $titles('order[rating]=desc'));
+
+        $client->request('GET', '/product_reviews?order[rating]=sideways', self::ADMIN);
+        self::assertResponseStatusCodeSame(422);
+    }
+
+    public function test_search_matches_part_of_the_title_comment_or_authors_name_whatever_the_case(): void
+    {
+        $client = static::createClient();
+        $product = self::createProduct($client);
+        self::writeReview($client, $product, self::CUSTOMER, ['title' => 'Lovely maps', 'comment' => 'Plain text.', 'authorName' => 'Ada']);
+        self::writeReview($client, $product, self::OTHER_CUSTOMER, ['title' => 'Too short', 'comment' => 'I wanted more MAPS.', 'authorName' => 'Grace']);
+
+        $titles = static function (string $search, array $auth) use ($client): array {
+            $found = array_column($client->request('GET', '/product_reviews?search=' . $search, $auth)->toArray()['member'], 'title');
+            sort($found);
+
+            return $found;
+        };
+        self::assertSame(['Lovely maps', 'Too short'], $titles('maps', self::ADMIN));
+        self::assertSame(['Too short'], $titles('grace', self::ADMIN));
+        self::assertSame([], $titles('nothing', self::ADMIN));
+        self::assertSame([], $titles('maps', self::CUSTOMER));
+    }
+
     public function test_reviews_of_an_inactive_product_are_shown_to_admins_only(): void
     {
         $client = static::createClient();

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { areaSections, type CwaExtensionAreaPage } from '#cwa/build-shared/extension-areas'
 
 const pages: { name?: string, path: string, file?: string, meta?: Record<string, unknown> }[] = []
 const templates: { filename: string, getContents: () => string, write?: boolean }[] = []
@@ -240,7 +241,7 @@ describe('module', () => {
     }
   })
 
-  it('registers the shop admin with CWA as the E-commerce area: its screens, the sales report, the products list and the product formats tab', async () => {
+  it('registers the shop admin with CWA as the E-commerce area: its screens and their counts, the products list and the product formats tab', async () => {
     const { callHook } = await setup()
     const extensions: Record<string, unknown>[] = []
     callHook('cwa:extend', (extension: Record<string, unknown>) => extensions.push(extension))
@@ -249,23 +250,42 @@ describe('module', () => {
       name: '@cwa/nuxt-ecommerce',
       prefix: 'Ecommerce',
       label: 'E-commerce',
-      description: 'Orders, coupons, payment methods, products and sales.',
+      description: 'Orders, coupons, sales, reviews, payment methods and products.',
       icon: 'lucide:shopping-cart',
       dir: './runtime/cwa',
       pageCache: { '/basket': false, '/checkout': false, '/checkout/**': false, '/account': false, '/account/**': false },
       adminPages: [
-        { path: 'orders', label: 'Orders', file: './runtime/admin/orders.vue', item: './runtime/admin/order.vue' },
-        { path: 'coupons', label: 'Coupons', file: './runtime/admin/coupons.vue', item: './runtime/admin/coupon.vue' },
+        { path: 'orders', label: 'Orders', group: 'Sales', position: 1, file: './runtime/admin/orders.vue', item: './runtime/admin/order.vue' },
+        { path: 'coupons', label: 'Coupons', group: 'Sales', position: 2, file: './runtime/admin/coupons.vue', item: './runtime/admin/coupon.vue' },
+        { path: 'sales', label: 'Sales report', group: 'Sales', position: 3, file: './runtime/admin/sales.vue' },
+        { path: 'reviews', label: 'Reviews', file: './runtime/admin/reviews.vue', item: './runtime/admin/review.vue' },
         { path: 'payment-methods', label: 'Payment methods', file: './runtime/admin/payment-methods.vue', item: './runtime/admin/payment-method.vue' },
-        { path: 'sales', label: 'Sales', file: './runtime/admin/sales.vue' },
       ],
+      counts: './runtime/admin/counts',
       pageDataTabs: [
         { key: 'formats', label: 'Formats and prices', file: './runtime/admin/ProductFormats.vue', forTypesWithProperty: 'variants' },
       ],
       pageDataLists: [
-        { path: 'products', label: 'Products', forTypesWithProperty: 'variants', columns: [{ label: 'From', file: './runtime/admin/ProductPriceColumn.vue' }] },
+        { path: 'products', label: 'Products', position: 4, forTypesWithProperty: 'variants', columns: [{ label: 'From', file: './runtime/admin/ProductPriceColumn.vue' }] },
       ],
     }])
+  })
+
+  it('makes a menu of Sales (Orders, Coupons, Sales report), the site\'s products, Reviews and Payment methods, opening on Orders', async () => {
+    const { callHook } = await setup({ products: { label: { singular: 'cheese' } } })
+    type PositionedPage = CwaExtensionAreaPage & { position?: number }
+    const extensions: { adminPages: PositionedPage[], pageDataLists: PositionedPage[] }[] = []
+    callHook('cwa:extend', (extension: typeof extensions[number]) => extensions.push(extension))
+
+    const { adminPages, pageDataLists } = extensions[0]!
+    const menu = areaSections([...adminPages, ...pageDataLists].sort((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity) || 0))
+
+    expect(menu.map(section => [section.label, section.pages.map(page => [page.label, page.path])])).toEqual([
+      ['Sales', [['Orders', 'orders'], ['Coupons', 'coupons'], ['Sales report', 'sales']]],
+      ['Cheeses', [['Cheeses', 'products']]],
+      ['Reviews', [['Reviews', 'reviews']]],
+      ['Payment methods', [['Payment methods', 'payment-methods']]],
+    ])
   })
 
   it('names the products list and the products as the site does', async () => {

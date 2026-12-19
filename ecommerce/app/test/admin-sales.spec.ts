@@ -100,8 +100,16 @@ function bars(wrapper: ReturnType<typeof mount>, chart: string) {
   }))
 }
 
-async function showDetails(wrapper: ReturnType<typeof mount>) {
-  await button(wrapper, 'Show details')!.trigger('click')
+function revenueChart(wrapper: ReturnType<typeof mount>) {
+  return wrapper.findAllComponents({ name: 'EcommerceChart' }).find(node => node.props('label') === 'Net revenue')!
+}
+
+function salesTable(wrapper: ReturnType<typeof mount>) {
+  return wrapper.getComponent({ name: 'CwaUiDataTable' })
+}
+
+function summaryRows(wrapper: ReturnType<typeof mount>) {
+  return wrapper.findAll('tfoot tr').map(tr => tr.findAll('td').map(td => td.text()))
 }
 
 describe('the sales admin page', () => {
@@ -252,13 +260,62 @@ describe('the sales admin page', () => {
     expect((chart.props('format') as (value: number) => string)(-799)).toBe('-£7.99')
   })
 
+  it('draws the previous period as a dotted line, its first day on this period\'s first, named after the period', async () => {
+    serve([], summary({
+      previous: { from: '2026-05-01', to: '2026-05-31', totals, series: [{ period: '2026-05-01', netRevenue: 500, refunds: 0 }, { period: '2026-05-02', netRevenue: 700, refunds: 100 }, { period: '2026-05-03', netRevenue: 900, refunds: 0 }] },
+    }))
+    const wrapper = mount(Sales, { global })
+    await flushPromises()
+
+    expect(revenueChart(wrapper).props('series')).toEqual([
+      { key: 'netRevenue', label: 'Net revenue' },
+      { key: 'previous', label: 'May 2026', dotted: true },
+      { key: 'refunds', label: 'Refunds', muted: true },
+    ])
+    expect(revenueChart(wrapper).props('data')).toEqual([
+      { label: '1 Jun', netRevenue: 1299, refunds: 0, previous: 500 },
+      { label: '2 Jun', netRevenue: -799, refunds: -799, previous: 700 },
+    ])
+  })
+
+  it('ends the dotted line early when the previous period was shorter', async () => {
+    serve([], summary({ previous: { from: '2026-05-01', to: '2026-05-31', totals, series: [{ period: '2026-05-01', netRevenue: 500, refunds: 0 }] } }))
+    const wrapper = mount(Sales, { global })
+    await flushPromises()
+
+    expect((revenueChart(wrapper).props('data') as Record<string, unknown>[]).map(point => point.previous)).toEqual([500, undefined])
+  })
+
+  it('removes the dotted line and its name as soon as comparing is turned off', async () => {
+    serve([], summary({ previous: { from: '2026-05-01', to: '2026-05-31', totals, series: [{ period: '2026-05-01', netRevenue: 500, refunds: 0 }] } }))
+    const wrapper = mount(Sales, { global })
+    await flushPromises()
+
+    field(wrapper, 'CwaUiToggle', 'Compare to previous period').vm.$emit('update:modelValue', false)
+    await nextTick()
+
+    expect((revenueChart(wrapper).props('series') as { key: string }[]).map(item => item.key)).toEqual(['netRevenue', 'refunds'])
+    expect((revenueChart(wrapper).props('data') as Record<string, unknown>[])[0]).not.toHaveProperty('previous')
+  })
+
+  it('keeps the dotted line\'s name while another period loads', async () => {
+    serve([], summary({ previous: { from: '2026-05-01', to: '2026-05-31', totals, series: [{ period: '2026-05-01', netRevenue: 500, refunds: 0 }] } }))
+    const wrapper = mount(Sales, { global })
+    await flushPromises()
+
+    picker(wrapper).vm.$emit('update:modelValue', { unit: 'year', from: '2026-01-01', to: '2026-12-31' })
+    await nextTick()
+
+    expect((revenueChart(wrapper).props('series') as { label: string }[])[1]!.label).toBe('May 2026')
+  })
+
   it('leaves out the revenue chart for a single day, which has no line to draw', async () => {
     route.query = { period: 'day', from: '2026-06-01' }
     serve([], summary({ series: [{ period: '2026-06-01', netRevenue: 1299, refunds: 0 }] }))
     const wrapper = mount(Sales, { global })
     await flushPromises()
 
-    expect(wrapper.findAll('[data-section]').map(section => section.attributes('data-section'))).toEqual(['By product', 'By format', 'Details'])
+    expect(wrapper.findAll('[data-section]').map(section => section.attributes('data-section'))).toEqual(['By product', 'By format', 'Sales by product and format'])
     expect(stats(wrapper)[0]![1]).toBe('£50.97')
   })
 
@@ -303,26 +360,66 @@ describe('the sales admin page', () => {
     expect(bars(wrapper, 'By product').map(bar => [bar.label, bar.value])).toEqual([['ABC', '£5.00'], ['The Beekeeping Handbook', '£0.00']])
   })
 
-  it('keeps the rows in a collapsed table', async () => {
+  it('shows a row per product and format, its bundle sales and refunds included, by net', async () => {
     serve([
+      row({ sku: 'ABC-PDF', title: 'ABC', units: 2, gross: 1000, discount: 0, net: 1000 }),
       row(),
       row({ bundleSku: 'BUNDLE-PDF', bundleTitle: 'The Ultimate Beekeeping Bundle', gross: 1299, discount: 101, net: 1198 }),
-      row({ kind: 'refund', units: -1, gross: -1299, discount: 0, net: -1299 }),
+      row({ kind: 'refund', units: -1, gross: -1299, discount: -130, net: -1169 }),
+      row({ sku: 'BEE-EPUB', format: 'EPUB', units: 3, gross: 3897, discount: 0, net: 3897 }),
     ])
     const wrapper = mount(Sales, { global })
     await flushPromises()
 
-    expect(wrapper.find('table').exists()).toBe(false)
-    await showDetails(wrapper)
-
-    expect(wrapper.findAll('thead th').map(th => th.text())).toEqual(['Product', 'Format', 'SKU', 'Sold', 'Type', 'Units', 'Gross', 'Discount', 'Net'])
+    expect(button(wrapper, 'Show details')).toBeUndefined()
+    expect(salesTable(wrapper).props('label')).toBe('Sales by product and format')
+    expect(wrapper.findAll('thead th').map(th => th.text())).toEqual(['Product', 'Format', 'Units', 'Gross', 'Discount', 'Refunds', 'Net'])
     expect(cells(wrapper)).toEqual([
-      ['The Beekeeping Handbook', 'PDF', 'BEE-PDF', 'On its own', 'Sale', '1', '£12.99', '£1.30', '£11.69'],
-      ['The Beekeeping Handbook', 'PDF', 'BEE-PDF', 'In The Ultimate Beekeeping Bundle', 'Sale', '1', '£12.99', '£1.01', '£11.98'],
-      ['The Beekeeping Handbook', 'PDF', 'BEE-PDF', 'On its own', 'Refund', '-1', '-£12.99', '£0.00', '-£12.99'],
+      ['The Beekeeping Handbook', 'EPUB', '3', '£38.97', '—', '—', '£38.97'],
+      ['The Beekeeping Handbook', 'PDF', '1', '£25.98', '£2.31', '£11.69', '£11.98'],
+      ['ABC', 'PDF', '2', '£10.00', '—', '—', '£10.00'],
     ])
-    await button(wrapper, 'Hide details')!.trigger('click')
-    expect(wrapper.find('table').exists()).toBe(false)
+  })
+
+  it('adds the rows up to the net revenue, with postage when there is any', async () => {
+    const sold = [row(), row({ kind: 'refund', units: -1, gross: -1299, discount: -130, net: -1169 }), row({ sku: 'ABC-PDF', title: 'ABC', units: 2, gross: 1000, discount: 0, net: 1000 })]
+    serve(sold, summary({ totals: { ...totals, netRevenue: 1350, postage: 350 } }))
+    const posted = mount(Sales, { global })
+    await flushPromises()
+
+    expect(summaryRows(posted)).toEqual([
+      ['Products', '', '2', '£22.99', '£1.30', '£11.69', '£10.00'],
+      ['Postage', '', '', '', '', '', '£3.50'],
+      ['Net revenue', '', '', '', '', '', '£13.50'],
+    ])
+    expect(stats(posted)[0]![1]).toBe('£13.50')
+
+    serve(sold, summary({ totals: { ...totals, netRevenue: 1000, postage: 0 } }))
+    const downloads = mount(Sales, { global })
+    await flushPromises()
+    expect(summaryRows(downloads)).toEqual([['Net revenue', '', '2', '£22.99', '£1.30', '£11.69', '£10.00']])
+  })
+
+  it('keeps sales in another currency on their own rows, out of the totals', async () => {
+    serve([row({ net: 1000, gross: 1000, discount: 0 }), row({ net: 2000, gross: 2000, discount: 0, currency: 'EUR' })], summary({ totals: { ...totals, netRevenue: 1000 } }))
+    const wrapper = mount(Sales, { global })
+    await flushPromises()
+
+    expect(cells(wrapper).map(cell => cell.at(-1))).toEqual(['£10.00', '€20.00'])
+    expect(summaryRows(wrapper).map(cell => cell.at(-1))).toEqual(['£10.00'])
+  })
+
+  it('shows two lines a row on a phone: the product and its net, then the format and units', async () => {
+    serve([row({ units: 3 }), row({ sku: 'ABC-PDF', title: 'ABC', units: 1, net: 500 })], summary({ totals: { ...totals, netRevenue: 2019, postage: 350 } }))
+    const wrapper = mount(Sales, { global })
+    await flushPromises()
+
+    const list = wrapper.get('[data-sales-list]')
+    expect(list.findAll('li').map(item => item.findAll('span').map(node => node.text()))).toEqual([
+      ['The Beekeeping Handbook', '£11.69', 'PDF · 3 units'],
+      ['ABC', '£5.00', 'PDF · 1 unit'],
+    ])
+    expect(wrapper.get('[data-sales-totals]').findAll('dt, dd').map(node => node.text())).toEqual(['Products', '£16.69', 'Postage', '£3.50', 'Net revenue', '£20.19'])
   })
 
   it('names the products as the site does', async () => {
@@ -333,9 +430,8 @@ describe('the sales admin page', () => {
       const wrapper = mount(Sales, { global })
       await flushPromises()
 
-      expect(wrapper.findAll('[data-section]').map(section => section.attributes('data-section'))).toEqual(['Net revenue', 'By cheese', 'By format', 'Details'])
+      expect(wrapper.findAll('[data-section]').map(section => section.attributes('data-section'))).toEqual(['Net revenue', 'By cheese', 'By format', 'Sales by cheese and format'])
       expect(bars(wrapper, 'By cheese').map(bar => bar.label)).toEqual(['The Beekeeping Handbook'])
-      await showDetails(wrapper)
       expect(wrapper.findAll('thead th').map(th => th.text())[0]).toBe('Cheese')
     }
     finally {
@@ -350,7 +446,6 @@ describe('the sales admin page', () => {
 
     expect(wrapper.get('[data-chart="By product"]').text()).toContain('No sales in June 2026')
     expect(stats(wrapper)[4]).toEqual(['Avg order', '—', ''])
-    await showDetails(wrapper)
     expect(cells(wrapper)).toEqual([['No sales in June 2026']])
   })
 
@@ -366,7 +461,6 @@ describe('the sales admin page', () => {
 
     expect(wrapper.find('[data-stub="alert"]').exists()).toBe(false)
     expect(stats(wrapper)[0]).toEqual(['Net revenue', '£50.97', 'up 12%'])
-    await showDetails(wrapper)
     expect(cells(wrapper)).toHaveLength(1)
   })
 

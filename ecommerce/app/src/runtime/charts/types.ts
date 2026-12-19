@@ -6,4 +6,5 @@ export interface ChartSeries {
   key: string
   label: string
   muted?: boolean
+  dotted?: boolean
 }

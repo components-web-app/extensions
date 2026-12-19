@@ -12,6 +12,10 @@
 namespace Silverback\EcommerceBundle\Entity;
 
 use ApiPlatform\Doctrine\Orm\Filter\ExactFilter;
+use ApiPlatform\Doctrine\Orm\Filter\FreeTextQueryFilter;
+use ApiPlatform\Doctrine\Orm\Filter\OrFilter;
+use ApiPlatform\Doctrine\Orm\Filter\PartialSearchFilter;
+use ApiPlatform\Doctrine\Orm\Filter\SortFilter;
 use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
@@ -57,6 +61,19 @@ use Symfony\Component\Validator\Constraints as Assert;
                     description: 'Keeps the reviews in any of these statuses. Visitors and customers only ever see accepted reviews.',
                     constraints: [new Assert\All([new Assert\Choice(choices: self::STATUSES, message: 'Use new, accepted or rejected.')])],
                     castToArray: true,
+                ),
+                'search' => new QueryParameter(
+                    schema: ['type' => 'string'],
+                    filter: new FreeTextQueryFilter(new OrFilter(new PartialSearchFilter())),
+                    properties: ['title', 'comment', 'authorName'],
+                    description: 'Matches part of the title, comment or author name, whatever the case.',
+                    constraints: [new Assert\Type('string')],
+                ),
+                'order[:property]' => new QueryParameter(
+                    filter: new SortFilter(),
+                    properties: ['createdAt', 'rating'],
+                    description: 'Sorts by createdAt or rating, asc or desc. The default is createdAt desc.',
+                    constraints: [new Assert\Choice(choices: ['asc', 'desc', 'ASC', 'DESC'], message: 'Use asc or desc.')],
                 ),
             ],
         ),

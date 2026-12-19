@@ -32,7 +32,7 @@ final readonly class SalesSummaryProvider implements ProviderInterface
         $previous = null;
         if (SalesSummary::COMPARE_PREVIOUS === $operation->getParameters()?->get('compare')?->getValue()) {
             $before = $period->previous();
-            $previous = ['from' => $before->from->format('Y-m-d'), 'to' => $before->lastDay()->format('Y-m-d'), 'totals' => $this->report->totals($before)];
+            $previous = ['from' => $before->from->format('Y-m-d'), 'to' => $before->lastDay()->format('Y-m-d'), ...$this->report->summarise($before)];
         }
 
         return new SalesSummary(

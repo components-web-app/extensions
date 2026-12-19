@@ -298,7 +298,7 @@ All are registered with the `Ecommerce` prefix.
 | `EcommerceProductReviews` | `product` (IRI), `emptyText?`, `moreLabel?`, `loadingText?`, `titleTag?`, `moreClass?` | Loads the product's accepted reviews in the browser (`status=accepted`, so an admin sees what visitors see), newest first: author name, date, stars, title and comment. A "Show more reviews" button loads the next page. Slots: `review` (`{ review }`) replaces each review's markup, `empty`. Classes `ecommerce-product-reviews__list`, `__review`, `__meta`, `__author`, `__date`, `__rating`, `__title`, `__comment`, `__more`, `__empty`, `__loading`, `__error` |
 | `EcommerceReviewForm` | `product` (IRI), label props, `sentText?`, `signInPath?` (default the account page), `signInLabel?`, `inputClass?`, `buttonClass?`, `linkClass?` | For a signed-in customer: the rating as five labelled radios in a fieldset ("Your rating", drawn as stars), title, review and the name to show, with the API's reasons beside each field. Once sent it says the review will appear when approved and emits `submitted`. A signed-out visitor sees a sign-in link instead. Classes `ecommerce-review-form__rating`, `__star` (`--on`, `--off`), `__hint`, `__error`, `__failure`, `__submit`, `__sent`, `__sign-in` |
 | `EcommerceStat` | `label`, `value` (formatted), `change?` (a fraction, such as `0.12`, or null), `increase?` (`'good'`, `'bad'` or `'neutral'`: what a rise means), `comparedTo?` (`'the previous period'`), `sparkline?` (numbers), `loading?`, `locale?` | A figure on the kit's `CwaUiStat`, with its change as an arrow and a whole percentage (flat at 0%, nothing when `change` is null) coloured by `increase`, "on …" under it, and an optional sparkline. `data-stat` |
-| `EcommerceChart` | `type` (`line`, `bar` or `hbar`), `label`, `data` (`{ label, …values }[]`), `series` (`{ key, label, muted? }[]`), `format?` (a value as text), `totalFormat?` (an `hbar` row's total as text), `empty?`, `height?` (220) | One accent colour on the CwaUi kit's tokens, light and dark: the first series in the accent, the rest in a lighter shade of it, `muted` ones in the muted text colour. `line` draws lines, with `muted` series as bars (such as refunds below zero); `bar` stacks bars. Both use Unovis (`@unovis/vue`) in the browser only, loaded when first shown, with a crosshair tooltip, and a value axis stepped in whole minor units from zero, or a single zero line when every value is zero. `hbar` is plain HTML: a row per item in `data` order, its label and total, and a bar with a segment per series scaled to the largest row (`data-bar`, `data-segment` with `data-series` and `data-shade`). A key shows for two or more series |
+| `EcommerceChart` | `type` (`line`, `bar` or `hbar`), `label`, `data` (`{ label, …values }[]`), `series` (`{ key, label, muted?, dotted? }[]`), `format?` (a value as text), `totalFormat?` (an `hbar` row's total as text), `empty?`, `height?` (220) | One accent colour on the CwaUi kit's tokens, light and dark: the first series in the accent, the rest in a lighter shade of it, `muted` ones in the muted text colour and `dotted` ones a fainter, dotted line, which stops where it has no value. `line` draws lines, with `muted` series as bars (such as refunds below zero); `bar` stacks bars. Both use Unovis (`@unovis/vue`) in the browser only, loaded when first shown, with a crosshair tooltip, and a value axis stepped in whole minor units from zero, or a single zero line when every value is zero. `hbar` is plain HTML: a row per item in `data` order, its label and total, and a bar with a segment per series scaled to the largest row (`data-bar`, `data-segment` with `data-series` and `data-shade`). A key shows for two or more series |
 
 ## Payment methods
 
@@ -386,9 +386,10 @@ Error messages show the API's violation messages for a 4xx response, and a gener
 
 ## Admin
 
-The module registers its admin with `@cwa/nuxt` (2.0.0-alpha.62 or later) through the `cwa:extend` hook, as the
-E-commerce area (`/_cwa/ecommerce`, listed under Extensions). Its screens are the area's tabs, open to `ROLE_ADMIN`, in
-this order: Orders, Coupons, Payment methods, Sales and Products (CWA puts page-data lists after admin pages). Each item opens
+The module registers its admin with `@cwa/nuxt` (2.0.0-alpha.66 or later) through the `cwa:extend` hook, as the
+E-commerce area (`/_cwa/ecommerce`, listed under Extensions), open to `ROLE_ADMIN`. Its menu has Sales (with Orders,
+Coupons and Sales report as tabs), Products, Reviews and Payment methods.
+Reviews shows how many are waiting for moderation, from `runtime/admin/counts.ts`. Each item opens
 as a dialog at `/_cwa/ecommerce/<screen>/<IRI>`. Link between them with `cwaAdminRoute('ecommerce', '<screen>', iri?)`,
 never a route name. They are built from the CWA admin kit (`CwaAdminList`, `useCwaAdminItem`, `CwaUiDialog` and the
 `CwaUi*` components), so they look and behave like the built-in screens.
@@ -418,6 +419,12 @@ never a route name. They are built from the CWA admin kit (`CwaAdminList`, `useC
   per-customer usage limits, and the start and end. Amounts are typed in major units (`5.00`) and saved in minor
   units, after the shop's currency sign; an empty limit means no limit. The API's 422s show on their fields.
   Each variant is named by its product's title, read from the product's own IRI.
+- **Reviews** (`/_cwa/ecommerce/reviews`): the reviews from `GET /product_reviews`, newest first, with their title,
+  author, product, rating, date and whether they are waiting, accepted or rejected, filtered by status, searched by
+  title, text or author and sorted by the Rating or Date heading. A review opens to be read and accepted or rejected
+  (`POST /product_reviews/{id}/accept` or `/reject`); the one it already is isn't offered. The menu's count
+  (`GET /product_reviews?status=new`) loads when the area opens and after each review moderated there, not when a new
+  review arrives meanwhile.
 - **Payment methods** (`/_cwa/ecommerce/payment-methods`): the methods from `GET /payment_methods` in their checkout
   order, with their name, code, kind, gateway, position and whether they are enabled, searched by name and sorted by
   the Position or Payment method (name) heading. A method's dialog edits its name, description, instructions, position and enabled flag, and its
@@ -427,15 +434,17 @@ never a route name. They are built from the CWA admin kit (`CwaAdminList`, `useC
   takes its code, gateway and kind, which can't change later. Test connection (`POST /payment_methods/{id}/test-connection`)
   tests the saved settings, so it waits for unsaved changes to be saved, and shows the gateway's answer. Delete asks
   first; the API keeps a method that has taken payments.
-- **Sales** (`/_cwa/ecommerce/sales`): a day, week, month, quarter, year or any days, from `CwaUiPeriodPicker` (not past
+- **Sales report** (`/_cwa/ecommerce/sales`): a day, week, month, quarter, year or any days, from `CwaUiPeriodPicker` (not past
   the current one), last month by default. The address keeps it: `?period=day&from=2026-06-03`,
   `?period=week&from=2026-06-01`, `?month=2026-06`, `?period=quarter&quarter=2026-Q2`, `?period=year&year=2026` or
   `?period=custom&from=…&to=…`, and `compare=off` when
   "Compare to previous period" is off. From `GET /reports/sales/summary`: Net revenue (with a sparkline), Orders, Units
   sold, Refunds, Postage (only when the period or the one before charged any) and Avg order, each with its change on
   the period before, and a chart of net revenue with refunds as
-  muted bars below zero (left out for a single day). From `GET /reports/sales`: By product (products ranked by net, bundle sales the lighter part
-  of each bar, refunds taken off; named by `products.label`, such as "By book") and By format (each format's net and share), and the rows in a table under Show details. Download
+  muted bars below zero and, while comparing, the period before as a dotted line from its own first day (left out for a single day). From `GET /reports/sales`: By product (products ranked by net, bundle sales the lighter part
+  of each bar, refunds taken off; named by `products.label`, such as "By book") and By format (each format's net and share), and Sales by product and format: a row for each, its
+  bundle sales and refunds included, with totals (and any postage) that add up to the net revenue; on a phone, two lines
+  a row. Download
   CSV saves the period's rows as `sales-<day|month|quarter|year|from-to-to>.csv` (`Accept: text/csv`, through
   `$cwa.cwaFetch`). Needs the bundle's sales report and summary.
 - **Products** (`/_cwa/ecommerce/products`, its tab named by `products.label`'s plural): a page-data list from `@cwa/nuxt` of every page data type whose API docs

@@ -105,9 +105,13 @@ const SHADES = {
   full: 'var(--cwa-color-accent)',
   light: 'color-mix(in srgb, var(--cwa-color-accent) 40%, var(--cwa-color-surface))',
   muted: 'var(--cwa-color-fg-muted)',
+  dotted: 'color-mix(in srgb, var(--cwa-color-fg-muted) 75%, var(--cwa-color-surface))',
 }
 
 function shade(item: ChartSeries, index: number): keyof typeof SHADES {
+  if (item.dotted) {
+    return 'dotted'
+  }
   if (item.muted) {
     return 'muted'
   }
@@ -236,6 +240,13 @@ const bars = computed(() => {
 
 [data-shade='muted'] {
   background: var(--cwa-color-fg-muted);
+}
+
+[data-shade='dotted'] {
+  width: calc(var(--cwa-spacing) * 4);
+  height: 0;
+  border-top: 2px dotted color-mix(in srgb, var(--cwa-color-fg-muted) 75%, var(--cwa-color-surface));
+  border-radius: 0;
 }
 
 .ecommerce-chart__placeholder {

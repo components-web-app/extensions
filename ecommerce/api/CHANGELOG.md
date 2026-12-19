@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- `GET /product_reviews` takes `search` (part of the title, comment or author name, whatever the case) and `order[createdAt]` or `order[rating]`. Newest first is still the default. No migration.
+- `GET /reports/sales/summary?compare=previous` gives the previous period's `series` beside its `totals`.
+
 ## 0.1.0-alpha.5 (2026-12-19)
 
 ### Changed

@@ -80,7 +80,28 @@ class SalesSummaryTest extends FunctionalTestCase
             'from' => '2026-02-01',
             'to' => '2026-02-28',
             'totals' => self::totals(netRevenue: 1299, orders: 1, units: 1, refunds: 0, refundCount: 0, averageOrderValue: 1299),
-        ], $summary['previous']);
+        ], array_diff_key($summary['previous'], ['series' => true]));
+    }
+
+    public function test_compare_previous_gives_the_previous_periods_series_too(): void
+    {
+        $client = static::createClient();
+        $bee = self::createDownloadableVariant($client, 'bee-pdf', 1299, null);
+        self::paidAt(self::paidOrder($client, [$bee]), '2026-02-27 12:00:00');
+        $refunded = self::paidOrder($client, [$bee]);
+        self::refund($client, $refunded);
+        self::paidAt($refunded, '2026-01-10 12:00:00');
+        self::refundedAt($refunded, '2026-02-03 12:00:00');
+
+        $daily = self::summary($client, '?month=2026-03&compare=previous')['previous']['series'];
+        self::assertCount(28, $daily);
+        self::assertSame(['period' => '2026-02-01', 'netRevenue' => 0, 'refunds' => 0], $daily[0]);
+        self::assertSame(['period' => '2026-02-03', 'netRevenue' => -1299, 'refunds' => 1299], $daily[2]);
+        self::assertSame(['period' => '2026-02-27', 'netRevenue' => 1299, 'refunds' => 0], $daily[26]);
+
+        $monthly = self::summary($client, '?from=2027-01-01&to=2027-12-31&compare=previous')['previous']['series'];
+        self::assertSame(['2026-01', '2026-02'], \array_slice(array_column($monthly, 'period'), 0, 2));
+        self::assertCount(12, $monthly);
     }
 
     public function test_a_custom_range_compares_to_the_same_days_or_whole_months_before_it(): void

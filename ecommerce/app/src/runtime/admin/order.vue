@@ -16,6 +16,7 @@
       </CwaUiFormSection>
       <CwaUiFormSection title="Lines">
         <CwaUiDataTable
+          align-top
           label="Order lines"
           :columns="lineColumns"
           :rows="lines"
@@ -57,6 +58,7 @@
         title="Refunds"
       >
         <CwaUiDataTable
+          align-top
           label="Refunds"
           :columns="refundColumns"
           :rows="refunds"
@@ -95,6 +97,7 @@
     <template #payments>
       <CwaUiFormSection>
         <CwaUiDataTable
+          align-top
           label="Payments"
           :columns="paymentColumns"
           :rows="payments"
@@ -123,6 +126,7 @@
           </template>
         </CwaUiAlert>
         <CwaUiDataTable
+          align-top
           v-else
           label="Downloads"
           :columns="downloadColumns"

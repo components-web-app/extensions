@@ -62,6 +62,7 @@ export const CwaAdminList = defineComponent({
     columns: { type: Array, required: true },
     defaultOrder: { type: Object, required: true },
     searchLabel: { type: String, required: true },
+    choices: { type: Array, default: undefined },
   },
   setup(_props, { slots }) {
     return () => h('div', { 'data-stub': 'list' }, [
@@ -75,7 +76,7 @@ export const CwaAdminListRow = defineComponent({
   name: 'CwaAdminListRow',
   props: { to: { type: Object, default: undefined }, title: { type: String, default: undefined }, sub: { type: String, default: undefined }, dim: Boolean, actions: Boolean },
   setup(props, { slots }) {
-    return () => h('div', { 'data-stub': 'row', 'data-dim': props.dim ? 'true' : undefined }, [h('strong', props.title), h('small', props.sub), slots.default?.()])
+    return () => h('div', { 'data-stub': 'row', 'data-dim': props.dim ? 'true' : undefined }, [h('strong', props.title), h('small', props.sub), slots.phone ? h('div', { 'data-slot': 'phone' }, slots.phone()) : null, slots.default?.()])
   },
 })
 
@@ -155,6 +156,7 @@ export const CwaUiDataTable = defineComponent({
     columns: { type: Array as PropType<{ key: string, label: string, align?: 'end', nowrap?: boolean }[]>, required: true },
     rows: { type: Array as PropType<Row[]>, required: true },
     empty: { type: String, default: 'None' },
+    summary: { type: Array as PropType<Row[]>, default: () => [] },
   },
   setup(props, { slots }) {
     return () => h('table', { 'data-table': props.label }, [
@@ -168,6 +170,7 @@ export const CwaUiDataTable = defineComponent({
             ]
           })
         : [h('tr', h('td', props.empty))]),
+      props.summary.length ? h('tfoot', props.summary.map(row => h('tr', props.columns.map(column => h('td', slots.cell ? slots.cell({ row, column, value: row[column.key] }) : String(row[column.key] ?? '—')))))) : null,
     ])
   },
 })

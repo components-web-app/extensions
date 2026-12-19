@@ -154,7 +154,8 @@ component left is refused with a 422 on `price`.
   `review_rate_limit.limit` reviews per `interval`, counted whether or not they are accepted, then gets a 429 with
   `Retry-After`.
 - **Reading:** anyone reads the accepted reviews of active products, newest first, ten a page (`view.next` links the
-  next page). `?product=` takes the product's IRI or id. Others are a 404, and are left out of collections.
+  next page). `?product=` takes the product's IRI or id. `?search=` matches part of the title, comment or
+  author name, and `order[createdAt]` or `order[rating]` sorts. Others are a 404, and are left out of collections.
 - **Moderation (admins):** admins see every review at the same URLs, with `?status=new` or
   `status[]=new&status[]=rejected` (anything else is a 422), and their responses are `Cache-Control: private,
   no-store`. A front end showing reviews to visitors should ask for `status=accepted`, so an admin browsing the shop
@@ -601,7 +602,7 @@ the period), `units` (less those refunded), `refunds` and `refundCount` (refunde
 `averageOrderValue` (sales over orders, or null) and `postage` (charged on the period's orders, less postage refunded in
 it). Net revenue includes postage; the rows of `GET /reports/sales` never do, since postage is no product's revenue. `series` has a point per day, or per month for a period over 92 days,
 with `period` (`2026-07-01` or `2026-07`), `netRevenue` and `refunds`, empty ones at zero. `interval` says which.
-`?compare=previous` adds `previous` (`from`, `to` and `totals`) for the period before of the same length: the same
+`?compare=previous` adds `previous` (`from`, `to`, `totals` and `series`) for the period before of the same length: the same
 number of calendar months for whole months, such as the month or quarter before, or else of days. Otherwise
 `previous` is null.
 
