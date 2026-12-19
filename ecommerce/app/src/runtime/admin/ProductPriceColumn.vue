@@ -3,7 +3,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useEcommerceConfig } from '../composables/useEcommerceConfig'
 import { useEcommerceProducts } from '../composables/useEcommerceProducts'
 import { money } from './format'
@@ -13,9 +13,16 @@ const props = defineProps<{
 }>()
 
 const { locale, currency } = useEcommerceConfig()
-const { activeVariants } = useEcommerceProducts(() => [props.data['@id']])
+const { activeVariants, loaded } = useEcommerceProducts(() => [props.data['@id']])
+const loading = ref(true)
+loaded.finally(() => {
+  loading.value = false
+})
 
 const text = computed(() => {
+  if (loading.value) {
+    return 'Loading…'
+  }
   const prices = activeVariants(props.data['@id']).map(variant => variant.price)
   if (!prices.length) {
     return '—'

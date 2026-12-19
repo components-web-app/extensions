@@ -2,7 +2,7 @@
   "name": "ecommerce",
   "description": "A shop for digital goods: catalogue, basket, coupons, checkout, orders, downloads, receipts and sales reports",
   "needs": [],
-  "module": "2.0.0-alpha.45",
+  "module": "2.0.0-alpha.62",
   "bundle": "2.0.0-alpha.70",
   "composer": {
     "components-web-app/ecommerce-bundle": "^0.1.0-alpha.4"

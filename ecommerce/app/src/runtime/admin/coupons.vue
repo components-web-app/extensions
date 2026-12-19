@@ -5,7 +5,7 @@
     noun="coupons"
     create-noun="coupon"
     :columns="columns"
-    :order-options="orderOptions"
+    :default-order="{ code: 'asc' }"
     search-label="Search codes"
   >
     <template #item="{ data, link }">
@@ -42,17 +42,10 @@ import { money } from './format'
 const { locale, currency } = useEcommerceConfig()
 
 const columns = [
-  { label: 'Coupon' },
-  { label: 'Minimum', width: '7rem', align: 'end' as const },
-  { label: 'Window', width: '14rem' },
-  { label: 'Status', width: '8rem' },
-]
-
-const orderOptions = [
-  { label: 'Code A to Z', value: { code: 'asc' } },
-  { label: 'Code Z to A', value: { code: 'desc' } },
-  { label: 'Ending soonest', value: { endsAt: 'asc' } },
-  { label: 'Ending latest', value: { endsAt: 'desc' } },
+  { label: 'Coupon', sort: 'code' },
+  { label: 'Minimum', align: 'end' as const },
+  { label: 'Window', sort: 'endsAt' },
+  { label: 'Status' },
 ]
 
 const discount = (data: AdminCoupon) => couponDiscount(data, currency, locale)

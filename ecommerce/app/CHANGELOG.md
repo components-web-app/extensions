@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+### Breaking
+- Needs `@cwa/nuxt` 2.0.0-alpha.62 or later, whose admin lists sort by their column headings.
+- `EcommerceStat` is drawn with the kit's `CwaUiStat`: it no longer has `data-stat-label`, `data-stat-value` or `data-stat-change`, and a change is an arrow and a percentage with "on …" under it.
+
+### Added
+- The Sales page can show a day or a week, with quick choices such as Last 7 days, from the kit's `CwaUiPeriodPicker`. Addresses saved for a month, quarter, year or custom days still work.
+- `EcommerceStat` takes `increase` (`good`, `bad` or `neutral`), which colours its change, and `loading`. On the Sales page a rise in refunds shows as bad.
+
+### Changed
+- Orders sort by their Date and Total headings, Coupons by Coupon and Window, and Payment methods by Payment method and Position.
+- The Sales page uses the kit's sections and figure tiles, and its figures show as loading while a period loads.
+- A coupon's start and end are cleared with the date picker's own Clear button.
+
+### Fixed
+- A refund's "Recorded only" and its private note show on separate lines.
+- The products list's From column says "Loading…" until the prices are in, instead of "—".
+
 ## 0.1.0-alpha.4 (2026-12-17)
 
 ### Changed

@@ -62,12 +62,18 @@
           :rows="refunds"
         >
           <template #note="{ row }">
-            <template v-if="row.recordedOnly">
+            <p
+              v-if="row.recordedOnly"
+              class="cwa:m-0"
+            >
               {{ row.recordedBy ? `Recorded only, by ${row.recordedBy}` : 'Recorded only' }}
-            </template>
-            <template v-if="row.note">
+            </p>
+            <p
+              v-if="row.note"
+              class="cwa:m-0"
+            >
               Private note: {{ row.note }}
-            </template>
+            </p>
           </template>
         </CwaUiDataTable>
       </CwaUiFormSection>

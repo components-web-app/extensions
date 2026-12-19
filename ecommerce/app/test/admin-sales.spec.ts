@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Sales from '../src/runtime/admin/sales.vue'
 import { cwa, resetNuxt, route, runtimeConfig } from './stubs/imports'
@@ -76,7 +76,20 @@ function cells(wrapper: ReturnType<typeof mount>) {
 }
 
 function stats(wrapper: ReturnType<typeof mount>) {
-  return wrapper.findAll('[data-stat]').map(stat => [stat.get('[data-stat-label]').text(), stat.get('[data-stat-value]').text(), stat.find('[data-stat-change]').exists() ? stat.get('[data-stat-change]').text() : ''])
+  return tiles(wrapper).map(tile => [tile.props('label'), tile.props('value'), tile.props('change') ? `${tile.props('change').direction} ${tile.props('change').text}` : ''])
+}
+
+function tiles(wrapper: ReturnType<typeof mount>) {
+  return wrapper.findAllComponents({ name: 'CwaUiStat' })
+}
+
+function picker(wrapper: ReturnType<typeof mount>) {
+  return field(wrapper, 'CwaUiPeriodPicker', 'Period')
+}
+
+async function pick(wrapper: ReturnType<typeof mount>, unit: string, from: string, to: string) {
+  picker(wrapper).vm.$emit('update:modelValue', { unit, from, to })
+  await flushPromises()
 }
 
 function bars(wrapper: ReturnType<typeof mount>, chart: string) {
@@ -105,79 +118,48 @@ describe('the sales admin page', () => {
     const wrapper = mount(Sales, { global })
     await flushPromises()
 
-    expect(field(wrapper, 'CwaUiSegmented', 'Period').props('options')).toEqual([
-      { label: 'Month', value: 'month' },
-      { label: 'Quarter', value: 'quarter' },
-      { label: 'Year', value: 'year' },
-      { label: 'Custom', value: 'custom' },
-    ])
-    expect(field(wrapper, 'CwaUiSegmented', 'Period').props('modelValue')).toBe('month')
+    expect(picker(wrapper).props('modelValue')).toEqual({ unit: 'month', from: '2026-06-01', to: '2026-06-30' })
     expect(field(wrapper, 'CwaUiToggle', 'Compare to previous period').props('modelValue')).toBe(true)
-    expect(wrapper.get('[data-period-label]').text()).toBe('June 2026')
     expect(lastPaths()).toEqual(['/reports/sales/summary?month=2026-06&compare=previous', '/reports/sales?month=2026-06'])
     expect(cwa.fetch).toHaveBeenCalledWith({ path: '/reports/sales?month=2026-06', noQuery: true })
   })
 
-  it('reads the month from the address bar', async () => {
-    route.query = { month: '2026-03' }
+  it.each([
+    ['a day', { period: 'day', from: '2026-06-03' }, { unit: 'day', from: '2026-06-03', to: '2026-06-03' }, 'from=2026-06-03&to=2026-06-03'],
+    ['a week', { period: 'week', from: '2026-06-01' }, { unit: 'week', from: '2026-06-01', to: '2026-06-07' }, 'from=2026-06-01&to=2026-06-07'],
+    ['a month', { month: '2026-03' }, { unit: 'month', from: '2026-03-01', to: '2026-03-31' }, 'month=2026-03'],
+    ['a quarter', { period: 'quarter', quarter: '2026-Q1' }, { unit: 'quarter', from: '2026-01-01', to: '2026-03-31' }, 'from=2026-01-01&to=2026-03-31'],
+    ['a year', { period: 'year', year: '2025' }, { unit: 'year', from: '2025-01-01', to: '2025-12-31' }, 'from=2025-01-01&to=2025-12-31'],
+    ['any days', { period: 'custom', from: '2026-03-01', to: '2026-03-16' }, { unit: 'custom', from: '2026-03-01', to: '2026-03-16' }, 'from=2026-03-01&to=2026-03-16'],
+  ])('keeps %s in the address bar', async (_name, query, period, report) => {
+    route.query = query as Record<string, string>
     serve([])
-    const wrapper = mount(Sales, { global })
+    const opened = mount(Sales, { global })
     await flushPromises()
 
-    expect(wrapper.get('[data-period-label]').text()).toBe('March 2026')
-    expect(lastPaths()).toEqual(['/reports/sales/summary?month=2026-03&compare=previous', '/reports/sales?month=2026-03'])
+    expect(picker(opened).props('modelValue')).toEqual(period)
+    expect(lastPaths()).toEqual([`/reports/sales/summary?${report}&compare=previous`, `/reports/sales?${report}`])
+    opened.unmount()
+
+    route.query = { compare: 'off' }
+    const picked = mount(Sales, { global })
+    await pick(picked, period.unit, period.from, period.to)
+    expect(route.query).toEqual({ compare: 'off', ...query })
   })
 
-  it('steps to the previous and next period, but not past the current one', async () => {
+  it.each([
+    [{ month: '2026-13' }],
+    [{ period: 'day', from: '2026-02-31' }],
+    [{ period: 'quarter', quarter: '2026-Q5' }],
+    [{ period: 'year', year: '0000' }],
+    [{ period: 'custom', from: '2026-03-16', to: '2026-03-01' }],
+  ])('shows last month for an address it cannot read: %o', async (query) => {
+    route.query = query as Record<string, string>
     serve([])
     const wrapper = mount(Sales, { global })
     await flushPromises()
 
-    await button(wrapper, 'Previous period')!.trigger('click')
-    await flushPromises()
-    expect(route.query).toEqual({ month: '2026-05' })
-    expect(lastPaths()).toEqual(['/reports/sales/summary?month=2026-05&compare=previous', '/reports/sales?month=2026-05'])
-
-    await button(wrapper, 'Next period')!.trigger('click')
-    await button(wrapper, 'Next period')!.trigger('click')
-    await flushPromises()
-    expect(route.query).toEqual({ month: '2026-07' })
-    expect(button(wrapper, 'Next period')!.attributes('disabled')).toBeDefined()
-  })
-
-  it('switches to the quarter, year or custom days around the period shown, and keeps them in the address bar', async () => {
-    serve([])
-    const wrapper = mount(Sales, { global })
-    await flushPromises()
-
-    field(wrapper, 'CwaUiSegmented', 'Period').vm.$emit('update:modelValue', 'quarter')
-    await flushPromises()
-    expect(route.query).toEqual({ period: 'quarter', quarter: '2026-Q2' })
-    expect(wrapper.get('[data-period-label]').text()).toBe('Q2 2026')
-    expect(lastPaths()).toEqual(['/reports/sales/summary?from=2026-04-01&to=2026-06-30&compare=previous', '/reports/sales?from=2026-04-01&to=2026-06-30'])
-
-    await button(wrapper, 'Previous period')!.trigger('click')
-    await flushPromises()
-    expect(route.query).toEqual({ period: 'quarter', quarter: '2026-Q1' })
-
-    field(wrapper, 'CwaUiSegmented', 'Period').vm.$emit('update:modelValue', 'year')
-    await flushPromises()
-    expect(route.query).toEqual({ period: 'year', year: '2026' })
-    expect(lastPaths()).toEqual(['/reports/sales/summary?from=2026-01-01&to=2026-12-31&compare=previous', '/reports/sales?from=2026-01-01&to=2026-12-31'])
-
-    field(wrapper, 'CwaUiSegmented', 'Period').vm.$emit('update:modelValue', 'custom')
-    await flushPromises()
-    expect(route.query).toEqual({ period: 'custom', from: '2026-01-01', to: '2026-12-31' })
-    const picker = field(wrapper, 'CwaUiDayRangePicker', 'Days')
-    expect(picker.props('modelValue')).toEqual(['2026-01-01', '2026-12-31'])
-    picker.vm.$emit('update:modelValue', ['2026-03-01', '2026-03-16'])
-    await flushPromises()
-    expect(route.query).toEqual({ period: 'custom', from: '2026-03-01', to: '2026-03-16' })
-    expect(lastPaths()).toEqual(['/reports/sales/summary?from=2026-03-01&to=2026-03-16&compare=previous', '/reports/sales?from=2026-03-01&to=2026-03-16'])
-
-    await button(wrapper, 'Previous period')!.trigger('click')
-    await flushPromises()
-    expect(route.query).toEqual({ period: 'custom', from: '2026-02-13', to: '2026-02-28' })
+    expect(picker(wrapper).props('modelValue')).toEqual({ unit: 'month', from: '2026-06-01', to: '2026-06-30' })
   })
 
   it('shows each total with its change on the previous period', async () => {
@@ -186,13 +168,48 @@ describe('the sales admin page', () => {
     await flushPromises()
 
     expect(stats(wrapper)).toEqual([
-      ['Net revenue', '£50.97', '▲ 12%'],
-      ['Orders', '3', '▼ 25%'],
-      ['Units sold', '3', '0%'],
+      ['Net revenue', '£50.97', 'up 12%'],
+      ['Orders', '3', 'down 25%'],
+      ['Units sold', '3', 'flat 0%'],
       ['Refunds', '£7.99', ''],
-      ['Avg order', '£19.65', '▲ 73%'],
+      ['Avg order', '£19.65', 'up 73%'],
     ])
-    expect(wrapper.get('[data-stat-change]').attributes('aria-label')).toBe('Up 12% on May 2026')
+    expect(tiles(wrapper).map(tile => tile.props('caption'))).toEqual(['on May 2026', 'on May 2026', 'on May 2026', undefined, 'on May 2026'])
+    expect(tiles(wrapper).map(tile => tile.props('change')?.tone)).toEqual(['good', 'bad', 'neutral', undefined, 'good'])
+  })
+
+  it('counts more refunds as bad and fewer as good', async () => {
+    const before = (refunds: number) => summary({ previous: { from: '2026-05-01', to: '2026-05-31', totals: { ...totals, refunds } } })
+    serve([], before(400))
+    const more = mount(Sales, { global })
+    await flushPromises()
+    serve([], before(1600))
+    const fewer = mount(Sales, { global })
+    await flushPromises()
+
+    expect(tiles(more)[3]!.props('change')).toEqual({ text: '100%', direction: 'up', tone: 'bad' })
+    expect(tiles(fewer)[3]!.props('change')).toEqual({ text: '50%', direction: 'down', tone: 'good' })
+  })
+
+  it('draws the revenue trend in its tile', async () => {
+    serve([])
+    const wrapper = mount(Sales, { global })
+    await flushPromises()
+
+    expect(tiles(wrapper).map(tile => tile.find('svg path').exists())).toEqual([true, false, false, false, false])
+  })
+
+  it('shows the figures as loading until they arrive', async () => {
+    serve([])
+    const wrapper = mount(Sales, { global })
+
+    expect(tiles(wrapper).every(tile => tile.props('loading'))).toBe(true)
+    await flushPromises()
+    expect(tiles(wrapper).some(tile => tile.props('loading'))).toBe(false)
+
+    picker(wrapper).vm.$emit('update:modelValue', { unit: 'year', from: '2026-01-01', to: '2026-12-31' })
+    await nextTick()
+    expect(tiles(wrapper).map(tile => [tile.props('loading'), tile.props('caption')])).toEqual(Array(5).fill([true, undefined]))
   })
 
   it('shows the postage taken, less postage refunded, when the shop charged any', async () => {
@@ -201,7 +218,7 @@ describe('the sales admin page', () => {
     await flushPromises()
 
     expect(stats(wrapper).map(stat => stat[0])).toEqual(['Net revenue', 'Orders', 'Units sold', 'Refunds', 'Postage', 'Avg order'])
-    expect(stats(wrapper)[4]).toEqual(['Postage', '£7.00', '▲ 100%'])
+    expect(stats(wrapper)[4]).toEqual(['Postage', '£7.00', 'up 100%'])
   })
 
   it('leaves out the changes when not comparing', async () => {
@@ -233,6 +250,16 @@ describe('the sales admin page', () => {
       { key: 'refunds', label: 'Refunds', muted: true },
     ])
     expect((chart.props('format') as (value: number) => string)(-799)).toBe('-£7.99')
+  })
+
+  it('leaves out the revenue chart for a single day, which has no line to draw', async () => {
+    route.query = { period: 'day', from: '2026-06-01' }
+    serve([], summary({ series: [{ period: '2026-06-01', netRevenue: 1299, refunds: 0 }] }))
+    const wrapper = mount(Sales, { global })
+    await flushPromises()
+
+    expect(wrapper.findAll('[data-section]').map(section => section.attributes('data-section'))).toEqual(['By product', 'By format', 'Details'])
+    expect(stats(wrapper)[0]![1]).toBe('£50.97')
   })
 
   it('labels a monthly series by month', async () => {
@@ -306,7 +333,7 @@ describe('the sales admin page', () => {
       const wrapper = mount(Sales, { global })
       await flushPromises()
 
-      expect(wrapper.findAll('h2').map(heading => heading.text())).toEqual(['Net revenue', 'By cheese', 'By format'])
+      expect(wrapper.findAll('[data-section]').map(section => section.attributes('data-section'))).toEqual(['Net revenue', 'By cheese', 'By format', 'Details'])
       expect(bars(wrapper, 'By cheese').map(bar => bar.label)).toEqual(['The Beekeeping Handbook'])
       await showDetails(wrapper)
       expect(wrapper.findAll('thead th').map(th => th.text())[0]).toBe('Cheese')
@@ -338,7 +365,7 @@ describe('the sales admin page', () => {
     await flushPromises()
 
     expect(wrapper.find('[data-stub="alert"]').exists()).toBe(false)
-    expect(stats(wrapper)[0]).toEqual(['Net revenue', '£50.97', '▲ 12%'])
+    expect(stats(wrapper)[0]).toEqual(['Net revenue', '£50.97', 'up 12%'])
     await showDetails(wrapper)
     expect(cells(wrapper)).toHaveLength(1)
   })
@@ -366,13 +393,19 @@ describe('the sales admin page', () => {
     expect(await blob.text()).toBe('kind,sku\nsale,BEE-PDF\n')
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:sales')
 
-    field(wrapper, 'CwaUiSegmented', 'Period').vm.$emit('update:modelValue', 'quarter')
-    await flushPromises()
+    await pick(wrapper, 'quarter', '2026-04-01', '2026-06-30')
     await button(wrapper, 'Download CSV')!.trigger('click')
     await flushPromises()
 
     expect(cwa.cwaFetch.fetch).toHaveBeenLastCalledWith('/reports/sales?from=2026-04-01&to=2026-06-30', { headers: { accept: 'text/csv' }, responseType: 'text' })
     expect(downloads[1]).toEqual(['blob:sales', 'sales-2026-Q2.csv'])
+
+    await pick(wrapper, 'day', '2026-06-03', '2026-06-03')
+    await button(wrapper, 'Download CSV')!.trigger('click')
+    await pick(wrapper, 'week', '2026-06-01', '2026-06-07')
+    await button(wrapper, 'Download CSV')!.trigger('click')
+    await flushPromises()
+    expect(downloads.slice(2).map(([, name]) => name)).toEqual(['sales-2026-06-03.csv', 'sales-2026-06-01-to-2026-06-07.csv'])
     click.mockRestore()
     vi.unstubAllGlobals()
   })

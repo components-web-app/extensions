@@ -53,16 +53,13 @@ function button(wrapper: ReturnType<typeof mount>, label: string) {
 describe('the payment methods admin list', () => {
   beforeEach(() => resetNuxt())
 
-  it('lists /payment_methods in their checkout order, with create and search', () => {
+  it('lists /payment_methods in their checkout order, sorted by name or position from their headings, with create and search', () => {
     const wrapper = mount(PaymentMethods, { global })
 
     const list = wrapper.findComponent(CwaAdminList)
     expect(list.props()).toMatchObject({ title: 'Payment methods', fetchUrl: '/payment_methods', noun: 'payment methods', createNoun: 'payment method' })
-    expect(list.props('orderOptions')).toEqual([
-      { label: 'Checkout order', value: { position: 'asc' } },
-      { label: 'Name A to Z', value: { name: 'asc' } },
-    ])
-    expect((list.props('columns') as { label: string }[]).map(column => column.label)).toEqual(['Payment method', 'Kind', 'Gateway', 'Position', 'Status'])
+    expect(list.props('defaultOrder')).toEqual({ position: 'asc' })
+    expect((list.props('columns') as { label: string, sort?: string }[]).map(column => [column.label, column.sort])).toEqual([['Payment method', 'name'], ['Kind', undefined], ['Gateway', undefined], ['Position', 'position'], ['Status', undefined]])
   })
 
   it('shows each method\'s name, code, kind, gateway, position and whether it is enabled, and opens it in the payment methods screen', () => {

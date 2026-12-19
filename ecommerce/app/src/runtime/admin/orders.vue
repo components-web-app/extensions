@@ -4,7 +4,7 @@
     fetch-url="/orders"
     noun="orders"
     :columns="columns"
-    :order-options="orderOptions"
+    :default-order="{ createdAt: 'desc' }"
     search-label="Search by order number or email"
   >
     <template #filters>
@@ -70,17 +70,10 @@ const router = useRouter()
 
 const columns = [
   { label: 'Order' },
-  { label: 'Date', width: '7rem' },
+  { label: 'Date', sort: 'createdAt' },
   { label: 'Customer', width: 'minmax(0,1fr)' },
-  { label: 'Total', width: '7rem', align: 'end' as const },
-  { label: 'State', width: '10rem' },
-]
-
-const orderOptions = [
-  { label: 'Newest first', value: { createdAt: 'desc' } },
-  { label: 'Oldest first', value: { createdAt: 'asc' } },
-  { label: 'Highest total', value: { total: 'desc' } },
-  { label: 'Lowest total', value: { total: 'asc' } },
+  { label: 'Total', sort: 'total', align: 'end' as const },
+  { label: 'State' },
 ]
 
 const stateOptions = ORDER_STATES.map(state => ({ label: orderStateLabel(state), value: state }))

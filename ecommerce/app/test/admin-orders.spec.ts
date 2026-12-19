@@ -46,19 +46,14 @@ function button(wrapper: ReturnType<typeof mount>, label: string) {
 describe('the orders admin list', () => {
   beforeEach(() => resetNuxt())
 
-  it('lists /orders with its sort options, search and columns', () => {
+  it('lists /orders newest first, sorted by date or total from their headings, with search and columns', () => {
     const wrapper = mount(Orders, { global })
 
     const list = wrapper.findComponent(CwaAdminList)
     expect(list.props()).toMatchObject({ title: 'Orders', fetchUrl: '/orders', noun: 'orders', searchLabel: 'Search by order number or email' })
     expect(list.props('createNoun')).toBeUndefined()
-    expect(list.props('orderOptions')).toEqual([
-      { label: 'Newest first', value: { createdAt: 'desc' } },
-      { label: 'Oldest first', value: { createdAt: 'asc' } },
-      { label: 'Highest total', value: { total: 'desc' } },
-      { label: 'Lowest total', value: { total: 'asc' } },
-    ])
-    expect((list.props('columns') as { label: string }[]).map(column => column.label)).toEqual(['Order', 'Date', 'Customer', 'Total', 'State'])
+    expect(list.props('defaultOrder')).toEqual({ createdAt: 'desc' })
+    expect((list.props('columns') as { label: string, sort?: string }[]).map(column => [column.label, column.sort])).toEqual([['Order', undefined], ['Date', 'createdAt'], ['Customer', undefined], ['Total', 'total'], ['State', undefined]])
   })
 
   it('shows each order\'s number, date, customer, total and state badge', () => {
@@ -465,7 +460,7 @@ describe('the order dialog', () => {
     }))
     await flushPromises()
 
-    expect(texts(wrapper.get('table[data-table="Refunds"]'), 'tbody tr[data-note]')).toEqual([expect.stringMatching(/^Recorded only, by admin@example\.com\s*Private note: Opayo was down$/)])
+    expect(texts(wrapper.get('table[data-table="Refunds"]'), 'tbody tr[data-note] p')).toEqual(['Recorded only, by admin@example.com', 'Private note: Opayo was down'])
   })
 
   it('offers no actions for an order that is not paid', async () => {

@@ -1,41 +1,11 @@
 <template>
   <div class="ecommerce-sales">
     <div class="ecommerce-sales__controls">
-      <CwaUiSegmented
+      <CwaUiPeriodPicker
         label="Period"
-        label-hidden
-        :options="kindOptions"
-        :model-value="period.kind"
-        @update:model-value="chooseKind"
-      />
-      <div class="ecommerce-sales__stepper">
-        <CwaUiButton
-          label="Previous period"
-          :icon="PreviousIcon"
-          icon-only
-          variant="ghost"
-          @click="step(-1)"
-        />
-        <span
-          class="ecommerce-sales__period"
-          data-period-label
-        >{{ periodText }}</span>
-        <CwaUiButton
-          label="Next period"
-          :icon="NextIcon"
-          icon-only
-          variant="ghost"
-          :disabled="nextIsFuture"
-          @click="step(1)"
-        />
-      </div>
-      <CwaUiDayRangePicker
-        v-if="period.kind === 'custom'"
-        label="Days"
-        label-hidden
         :locale="locale"
-        :model-value="[period.from, period.to]"
-        @update:model-value="pickDays"
+        :model-value="period"
+        @update:model-value="pick"
       />
       <CwaUiToggle
         label="Compare to previous period"
@@ -73,29 +43,29 @@
         :label="stat.label"
         :value="stat.value"
         :change="stat.change"
+        :increase="stat.increase"
         :compared-to="comparedTo"
         :sparkline="stat.sparkline"
+        :loading="loading"
         :locale="locale"
       />
     </div>
-    <section class="ecommerce-sales__panel">
-      <h2 class="ecommerce-sales__heading">
-        Net revenue
-      </h2>
-      <EcommerceChart
-        type="line"
-        label="Net revenue"
-        :data="revenueSeries"
-        :series="revenueKeys"
-        :format="currencyFormat"
-        :empty="emptyText"
-      />
-    </section>
-    <div class="ecommerce-sales__panels">
-      <section class="ecommerce-sales__panel">
-        <h2 class="ecommerce-sales__heading">
-          {{ byProductLabel }}
-        </h2>
+    <CwaUiSectionGrid :columns="2">
+      <CwaUiFormSection
+        v-if="period.from !== period.to"
+        title="Net revenue"
+        :col-span="2"
+      >
+        <EcommerceChart
+          type="line"
+          label="Net revenue"
+          :data="revenueSeries"
+          :series="revenueKeys"
+          :format="currencyFormat"
+          :empty="emptyText"
+        />
+      </CwaUiFormSection>
+      <CwaUiFormSection :title="byProductLabel">
         <EcommerceChart
           type="hbar"
           :label="byProductLabel"
@@ -104,11 +74,8 @@
           :format="currencyFormat"
           :empty="emptyText"
         />
-      </section>
-      <section class="ecommerce-sales__panel">
-        <h2 class="ecommerce-sales__heading">
-          By format
-        </h2>
+      </CwaUiFormSection>
+      <CwaUiFormSection title="By format">
         <EcommerceChart
           type="hbar"
           label="By format"
@@ -118,48 +85,41 @@
           :total-format="formatShare"
           :empty="emptyText"
         />
-      </section>
-    </div>
-    <section class="ecommerce-sales__details">
-      <CwaUiButton
-        :label="detailsOpen ? 'Hide details' : 'Show details'"
-        variant="ghost"
-        :aria-expanded="detailsOpen ? 'true' : 'false'"
-        @click="detailsOpen = !detailsOpen"
-      />
-      <CwaUiDataTable
-        v-if="detailsOpen"
-        label="Sales"
-        :columns="columns"
-        :rows="tableRows"
-        :empty="loading ? 'Loading…' : emptyText"
-      />
-    </section>
+      </CwaUiFormSection>
+      <CwaUiFormSection
+        title="Details"
+        :col-span="2"
+      >
+        <template #action>
+          <CwaUiButton
+            :label="detailsOpen ? 'Hide details' : 'Show details'"
+            variant="ghost"
+            :aria-expanded="detailsOpen ? 'true' : 'false'"
+            @click="detailsOpen = !detailsOpen"
+          />
+        </template>
+        <CwaUiDataTable
+          v-if="detailsOpen"
+          label="Sales"
+          :columns="columns"
+          :rows="tableRows"
+          :empty="loading ? 'Loading…' : emptyText"
+        />
+      </CwaUiFormSection>
+    </CwaUiSectionGrid>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, h, ref, watch } from 'vue'
-import { useCwa, useRoute, useRouter } from '#imports'
+import { computed, ref, watch } from 'vue'
+import { useCwa, useCwaPeriods, useRoute, useRouter } from '#imports'
+import type { CwaPeriod } from '#imports'
 import { useEcommerceConfig } from '../composables/useEcommerceConfig'
 import EcommerceChart from '../components/Chart.vue'
 import EcommerceStat from '../components/Stat.vue'
 import type { ChartPoint } from '../charts/types'
 import { money } from './format'
-import {
-  PERIOD_KEYS,
-  fileSuffix,
-  isFuture,
-  periodAround,
-  periodFromQuery,
-  periodLabel,
-  periodQuery,
-  pointLabel,
-  reportQuery,
-  shiftPeriod,
-  type Period,
-  type PeriodKind,
-} from './sales-period'
+import { PERIOD_KEYS, fileSuffix, periodFromQuery, periodQuery, pointLabel, reportQuery } from './sales-period'
 
 interface SalesRow {
   kind: 'sale' | 'refund'
@@ -195,55 +155,26 @@ interface Summary {
 const REPORT = '/reports/sales'
 const SUMMARY = '/reports/sales/summary'
 
-function chevron(path: string) {
-  return () => h('svg', { 'viewBox': '0 0 20 20', 'fill': 'none', 'stroke': 'currentColor', 'stroke-width': 1.75, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }, [h('path', { d: path })])
-}
-const PreviousIcon = chevron('M12.5 4.5 7 10l5.5 5.5')
-const NextIcon = chevron('M7.5 4.5 13 10l-5.5 5.5')
-
 const $cwa = useCwa()
 const route = useRoute()
 const router = useRouter()
 const { locale, currency: defaultCurrency, productLabel } = useEcommerceConfig()
 const byProductLabel = `By ${productLabel.singular}`
 
-const kindOptions = [
-  { label: 'Month', value: 'month' },
-  { label: 'Quarter', value: 'quarter' },
-  { label: 'Year', value: 'year' },
-  { label: 'Custom', value: 'custom' },
-]
-
-const period = computed(() => periodFromQuery(route.query, new Date()))
+const periods = useCwaPeriods(locale)
+const period = computed(() => periodFromQuery(route.query, periods))
 const compare = computed(() => route.query.compare !== 'off')
-const periodText = computed(() => periodLabel(period.value, locale))
-const comparedTo = computed(() => periodLabel(shiftPeriod(period.value, -1), locale))
-const nextIsFuture = computed(() => isFuture(shiftPeriod(period.value, 1), new Date()))
+const periodText = computed(() => periods.name(period.value))
 const emptyText = computed(() => `No sales in ${periodText.value}`)
 
 function setQuery(query: Record<string, unknown>) {
   router.replace({ query: Object.fromEntries(Object.entries(query).filter(([, value]) => value !== undefined)) as Record<string, string> })
 }
 
-function goTo(next: Period) {
-  const kept = Object.fromEntries(Object.entries(route.query).filter(([key]) => !PERIOD_KEYS.includes(key)))
-  setQuery({ ...kept, ...periodQuery(next) })
-}
-
-function chooseKind(kind: string | null | undefined) {
-  if (kind && kind !== period.value.kind) {
-    goTo(periodAround(kind as PeriodKind, period.value.from, period.value.to))
-  }
-}
-
-function step(direction: -1 | 1) {
-  goTo(shiftPeriod(period.value, direction))
-}
-
-function pickDays(days: string[] | null | undefined) {
-  const [from, to] = days ?? []
-  if (from && to) {
-    goTo({ kind: 'custom', from, to })
+function pick(next: CwaPeriod | null | undefined) {
+  if (next) {
+    const kept = Object.fromEntries(Object.entries(route.query).filter(([key]) => !PERIOD_KEYS.includes(key)))
+    setQuery({ ...kept, ...periodQuery(next) })
   }
 }
 
@@ -259,6 +190,11 @@ const downloading = ref(false)
 const downloadFailed = ref(false)
 const detailsOpen = ref(false)
 
+const comparedTo = computed(() => {
+  const previous = summary.value?.previous
+  return previous ? periods.name({ unit: period.value.unit, from: previous.from, to: previous.to }) : undefined
+})
+
 const shopCurrency = computed(() => summary.value?.currency ?? defaultCurrency)
 
 function currencyFormat(minor: number) {
@@ -272,7 +208,15 @@ function change(current: number | null | undefined, previous: number | null | un
   return (current - previous) / Math.abs(previous)
 }
 
-const stats = computed(() => {
+interface Figure {
+  label: string
+  value: string
+  change: number | null
+  increase?: 'good' | 'bad' | 'neutral'
+  sparkline?: number[]
+}
+
+const stats = computed<Figure[]>(() => {
   const totals = summary.value?.totals
   const previous = summary.value?.previous?.totals
   const count = (value: number | undefined) => (value === undefined ? '—' : String(value))
@@ -281,8 +225,8 @@ const stats = computed(() => {
     { label: 'Net revenue', value: amount(totals?.netRevenue), change: change(totals?.netRevenue, previous?.netRevenue), sparkline: summary.value?.series.map(point => point.netRevenue) },
     { label: 'Orders', value: count(totals?.orders), change: change(totals?.orders, previous?.orders) },
     { label: 'Units sold', value: count(totals?.units), change: change(totals?.units, previous?.units) },
-    { label: 'Refunds', value: amount(totals?.refunds), change: change(totals?.refunds, previous?.refunds) },
-    ...(totals?.postage || previous?.postage ? [{ label: 'Postage', value: amount(totals?.postage ?? 0), change: change(totals?.postage ?? 0, previous?.postage) }] : []),
+    { label: 'Refunds', value: amount(totals?.refunds), change: change(totals?.refunds, previous?.refunds), increase: 'bad' },
+    ...(totals?.postage || previous?.postage ? [{ label: 'Postage', value: amount(totals?.postage ?? 0), change: change(totals?.postage ?? 0, previous?.postage), increase: 'neutral' }] : []),
     { label: 'Avg order', value: amount(totals?.averageOrderValue), change: change(totals?.averageOrderValue, previous?.averageOrderValue) },
   ]
 })
@@ -439,20 +383,6 @@ watch(() => `${reportQuery(period.value)}|${compare.value}`, load, { immediate: 
   gap: 0.75rem 1rem;
 }
 
-.ecommerce-sales__stepper {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-.ecommerce-sales__period {
-  min-width: 8rem;
-  text-align: center;
-  font-size: var(--cwa-text-label);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-
 .ecommerce-sales__spacer {
   flex: 1;
 }
@@ -461,32 +391,6 @@ watch(() => `${reportQuery(period.value)}|${compare.value}`, load, { immediate: 
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
   gap: 2px;
-}
-
-.ecommerce-sales__panels {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
-  gap: 1.5rem;
-}
-
-.ecommerce-sales__panel {
-  min-width: 0;
-  padding: 1rem;
-  background: var(--cwa-color-surface-raised);
-}
-
-.ecommerce-sales__heading {
-  margin: 0 0 1rem;
-  font-size: var(--cwa-text-section);
-  font-weight: 650;
-  line-height: var(--cwa-text-section--line-height);
-}
-
-.ecommerce-sales__details {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.75rem;
 }
 
 @media (min-width: 640px) {

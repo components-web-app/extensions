@@ -85,32 +85,18 @@
         description="Empty for no start or end."
         :columns="2"
       >
-        <div class="cwa:flex cwa:items-end cwa:gap-2">
-          <CwaUiDatePicker
-            field="startsAt"
-            label="Starts"
-            :locale="locale"
-          />
-          <CwaUiButton
-            v-if="coupon?.startsAt"
-            label="Clear start"
-            variant="ghost"
-            @click="clear('startsAt')"
-          />
-        </div>
-        <div class="cwa:flex cwa:items-end cwa:gap-2">
-          <CwaUiDatePicker
-            field="endsAt"
-            label="Ends"
-            :locale="locale"
-          />
-          <CwaUiButton
-            v-if="coupon?.endsAt"
-            label="Clear end"
-            variant="ghost"
-            @click="clear('endsAt')"
-          />
-        </div>
+        <CwaUiDatePicker
+          field="startsAt"
+          label="Starts"
+          :locale="locale"
+          clearable
+        />
+        <CwaUiDatePicker
+          field="endsAt"
+          label="Ends"
+          :locale="locale"
+          clearable
+        />
       </CwaUiFormSection>
     </template>
     <template #info>
@@ -219,12 +205,6 @@ onMounted(async () => {
     .map(variant => ({ label: [titles.get(variant.product ?? ''), `${variant.format} (${variant.sku})`].filter(Boolean).join(', '), value: variant['@id'] }))
     .sort((a, b) => a.label.localeCompare(b.label, locale))
 })
-
-function clear(field: 'startsAt' | 'endsAt') {
-  if (localResourceData.value) {
-    localResourceData.value[field] = null
-  }
-}
 
 async function remove() {
   const code = (resource.value as AdminCoupon | undefined)?.code || 'this coupon'

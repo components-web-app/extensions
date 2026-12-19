@@ -5,7 +5,7 @@
     noun="payment methods"
     create-noun="payment method"
     :columns="columns"
-    :order-options="orderOptions"
+    :default-order="{ position: 'asc' }"
     search-label="Search names"
   >
     <template #item="{ data, link }">
@@ -41,15 +41,10 @@
 import { kindLabel } from './payment-method-format'
 
 const columns = [
-  { label: 'Payment method' },
-  { label: 'Kind', width: '8rem' },
-  { label: 'Gateway', width: '8rem' },
-  { label: 'Position', width: '6rem', align: 'end' as const },
-  { label: 'Status', width: '8rem' },
-]
-
-const orderOptions = [
-  { label: 'Checkout order', value: { position: 'asc' } },
-  { label: 'Name A to Z', value: { name: 'asc' } },
+  { label: 'Payment method', sort: 'name' },
+  { label: 'Kind' },
+  { label: 'Gateway' },
+  { label: 'Position', sort: 'position', align: 'end' as const },
+  { label: 'Status' },
 ]
 </script>

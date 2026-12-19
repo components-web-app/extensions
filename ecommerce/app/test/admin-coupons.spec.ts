@@ -51,18 +51,13 @@ describe('the coupons admin list', () => {
 
   afterEach(() => vi.useRealTimers())
 
-  it('lists /coupons with create, search and sort by code or end date', () => {
+  it('lists /coupons by code, sorted by code or end date from their headings, with create and search', () => {
     const wrapper = mount(Coupons, { global })
 
     const list = wrapper.findComponent(CwaAdminList)
     expect(list.props()).toMatchObject({ title: 'Coupons', fetchUrl: '/coupons', noun: 'coupons', createNoun: 'coupon', searchLabel: 'Search codes' })
-    expect(list.props('orderOptions')).toEqual([
-      { label: 'Code A to Z', value: { code: 'asc' } },
-      { label: 'Code Z to A', value: { code: 'desc' } },
-      { label: 'Ending soonest', value: { endsAt: 'asc' } },
-      { label: 'Ending latest', value: { endsAt: 'desc' } },
-    ])
-    expect((list.props('columns') as { label: string }[]).map(column => column.label)).toEqual(['Coupon', 'Minimum', 'Window', 'Status'])
+    expect(list.props('defaultOrder')).toEqual({ code: 'asc' })
+    expect((list.props('columns') as { label: string, sort?: string }[]).map(column => [column.label, column.sort])).toEqual([['Coupon', 'code'], ['Minimum', undefined], ['Window', 'endsAt'], ['Status', undefined]])
   })
 
   it('shows each coupon\'s code, discount, minimum, window and whether it is live', () => {
@@ -200,6 +195,16 @@ describe('the coupon dialog', () => {
       { label: 'The Beekeeping Handbook, PDF (BEE-PDF)', value: '/_api/product_variants/v1' },
     ])
     expect(cwa.fetch.mock.calls.filter(([request]) => request.path === '/_api/page_data/book_page_datas/p1')).toHaveLength(1)
+  })
+
+  it('lets the start and end be cleared', async () => {
+    showItem(coupon())
+    const wrapper = mount(Coupon, { global })
+    await flushPromises()
+
+    const dates = wrapper.findAllComponents({ name: 'CwaUiDatePicker' })
+    expect(dates.map(date => [date.props('field'), date.props('clearable')])).toEqual([['startsAt', true], ['endsAt', true]])
+    expect(wrapper.findAll('button').filter(node => node.text().startsWith('Clear'))).toEqual([])
   })
 
   it('saves from the dialog', async () => {

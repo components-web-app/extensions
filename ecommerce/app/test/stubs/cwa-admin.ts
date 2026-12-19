@@ -38,6 +38,7 @@ const fieldProps = {
   locale: { type: String, default: undefined },
   prefix: { type: String, default: undefined },
   suffix: { type: String, default: undefined },
+  clearable: Boolean,
 }
 
 function field(name: string) {
@@ -59,7 +60,7 @@ export const CwaAdminList = defineComponent({
     noun: { type: String, required: true },
     createNoun: { type: String, default: undefined },
     columns: { type: Array, required: true },
-    orderOptions: { type: Array, required: true },
+    defaultOrder: { type: Object, required: true },
     searchLabel: { type: String, required: true },
   },
   setup(_props, { slots }) {
@@ -118,9 +119,9 @@ export const CwaUiDialog = defineComponent({
 
 export const CwaUiFormSection = defineComponent({
   name: 'CwaUiFormSection',
-  props: { title: { type: String, default: undefined }, description: { type: String, default: undefined }, columns: { type: Number, default: undefined } },
+  props: { title: { type: String, default: undefined }, description: { type: String, default: undefined }, columns: { type: Number, default: undefined }, colSpan: { type: Number, default: undefined } },
   setup(props, { slots, attrs }) {
-    return () => h('section', { 'data-section': props.title ?? '', ...attrs }, [props.title ? h('h3', props.title) : null, props.description ? h('p', props.description) : null, slots.default?.()])
+    return () => h('section', { 'data-section': props.title ?? '', ...attrs }, [props.title ? h('h3', props.title) : null, props.description ? h('p', props.description) : null, slots.action?.(), slots.default?.()])
   },
 })
 
@@ -229,7 +230,26 @@ export const CwaUiDescriptorFields = defineComponent({
   },
 })
 
+export const CwaUiStat = defineComponent({
+  name: 'CwaUiStat',
+  props: { label: { type: String, required: true }, value: { type: String, required: true }, change: { type: Object as PropType<{ text: string, direction: string, tone: string }>, default: undefined }, caption: { type: String, default: undefined }, loading: Boolean },
+  setup(props, { slots }) {
+    return () => h('div', { 'data-tile': props.label, 'data-loading': props.loading ? '' : undefined }, [props.value, slots.trend?.()])
+  },
+})
+
+export const CwaUiSectionGrid = defineComponent({
+  name: 'CwaUiSectionGrid',
+  props: { columns: { type: Number, default: undefined } },
+  setup(_props, { slots }) {
+    return () => h('div', { 'data-stub': 'section-grid' }, slots.default?.())
+  },
+})
+
 export const adminStubs = {
+  CwaUiStat,
+  CwaUiSectionGrid,
+  CwaUiPeriodPicker: field('CwaUiPeriodPicker'),
   CwaUiDescriptorFields,
   CwaUiSecretInput: field('CwaUiSecretInput'),
   CwaAdminList,

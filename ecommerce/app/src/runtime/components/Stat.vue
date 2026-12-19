@@ -1,32 +1,25 @@
 <template>
-  <div
-    class="ecommerce-stat"
+  <CwaUiStat
+    :label="label"
+    :value="value"
+    :change="kitChange"
+    :caption="!loading && kitChange ? `on ${comparedTo}` : undefined"
+    :loading="loading"
     data-stat
   >
-    <span
-      class="ecommerce-stat__label"
-      data-stat-label
-    >{{ label }}</span>
-    <span
-      class="ecommerce-stat__value"
-      data-stat-value
-    >{{ value }}</span>
-    <span
-      v-if="changeText"
-      class="ecommerce-stat__change"
-      :aria-label="changeDescription"
-      data-stat-change
-    >{{ changeText }}</span>
-    <svg
+    <template
       v-if="sparklinePath"
-      class="ecommerce-stat__sparkline"
-      viewBox="0 0 100 24"
-      preserveAspectRatio="none"
-      aria-hidden="true"
+      #trend
     >
-      <path :d="sparklinePath" />
-    </svg>
-  </div>
+      <svg
+        class="ecommerce-stat__sparkline"
+        viewBox="0 0 100 24"
+        preserveAspectRatio="none"
+      >
+        <path :d="sparklinePath" />
+      </svg>
+    </template>
+  </CwaUiStat>
 </template>
 
 <script setup lang="ts">
@@ -38,30 +31,28 @@ const props = withDefaults(defineProps<{
   label: string
   value: string
   change?: number | null
+  increase?: 'good' | 'bad' | 'neutral'
   comparedTo?: string
   sparkline?: number[]
+  loading?: boolean
   locale?: string
-}>(), { change: null, comparedTo: 'the previous period', sparkline: undefined, locale: 'en-GB' })
+}>(), { change: null, increase: 'good', comparedTo: 'the previous period', sparkline: undefined, locale: 'en-GB' })
 
-const percent = computed(() => props.change === null || !Number.isFinite(props.change)
-  ? undefined
-  : new Intl.NumberFormat(props.locale, { style: 'percent', maximumFractionDigits: 0 }).format(Math.abs(props.change)))
+const DECREASE = { good: 'bad', bad: 'good', neutral: 'neutral' } as const
 
-const direction = computed(() => {
-  if (percent.value === undefined || percent.value === new Intl.NumberFormat(props.locale, { style: 'percent' }).format(0)) {
-    return 0
+const kitChange = computed(() => {
+  if (props.change === null || !Number.isFinite(props.change)) {
+    return undefined
   }
-  return Math.sign(props.change ?? 0)
-})
-
-const changeText = computed(() => {
-  if (percent.value === undefined) {
-    return ''
+  const percent = new Intl.NumberFormat(props.locale, { style: 'percent', maximumFractionDigits: 0 })
+  const text = percent.format(Math.abs(props.change))
+  if (text === percent.format(0)) {
+    return { text, direction: 'flat' as const, tone: 'neutral' as const }
   }
-  return `${direction.value > 0 ? '▲ ' : direction.value < 0 ? '▼ ' : ''}${percent.value}`
+  return props.change > 0
+    ? { text, direction: 'up' as const, tone: props.increase }
+    : { text, direction: 'down' as const, tone: DECREASE[props.increase] }
 })
-
-const changeDescription = computed(() => `${direction.value > 0 ? 'Up' : direction.value < 0 ? 'Down' : 'No change,'} ${percent.value} on ${props.comparedTo}`)
 
 const sparklinePath = computed(() => {
   const values = props.sparkline ?? []
@@ -75,44 +66,15 @@ const sparklinePath = computed(() => {
 </script>
 
 <style scoped>
-.ecommerce-stat {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: calc(var(--cwa-spacing) * 1);
-  padding: calc(var(--cwa-spacing) * 4);
-  background: var(--cwa-color-surface-raised);
-  color: var(--cwa-color-fg);
-}
-
-.ecommerce-stat__label {
-  font-size: var(--cwa-text-label);
-  color: var(--cwa-color-fg-muted);
-}
-
-.ecommerce-stat__value {
-  font-size: var(--cwa-text-title);
-  font-weight: var(--cwa-text-title--font-weight);
-  line-height: var(--cwa-text-title--line-height);
-  font-variant-numeric: tabular-nums;
-}
-
-.ecommerce-stat__change {
-  font-size: var(--cwa-text-helper);
-  color: var(--cwa-color-fg-secondary);
-  font-variant-numeric: tabular-nums;
-}
-
 .ecommerce-stat__sparkline {
+  display: block;
   width: 100%;
-  height: calc(var(--cwa-spacing) * 6);
-  margin-top: calc(var(--cwa-spacing) * 1);
-  overflow: visible;
+  height: 100%;
 }
 
 .ecommerce-stat__sparkline path {
   fill: none;
-  stroke: var(--cwa-color-accent);
+  stroke: currentColor;
   stroke-width: 1.5;
   vector-effect: non-scaling-stroke;
   stroke-linejoin: round;

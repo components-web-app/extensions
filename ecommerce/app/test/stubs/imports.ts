@@ -2,6 +2,7 @@ import { computed, reactive, ref, watch, type Ref } from 'vue'
 import { vi } from 'vitest'
 import { resetAdmin } from './cwa-admin'
 
+export { useCwaPeriods } from '#cwa/composables/cwa-periods'
 export { cwaAdminRoute, useCwaAdminItem, useCwaConfirm } from './cwa-admin'
 
 const states = new Map<string, Ref<unknown>>()

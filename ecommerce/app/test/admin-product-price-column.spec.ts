@@ -41,6 +41,17 @@ describe('the products list\'s From column', () => {
     ])).toBe('£12.99')
   })
 
+  it('says it is loading until every price is in', async () => {
+    const variant = { '@id': '/_api/product_variants/v1', 'price': 1299, 'active': true }
+    const data = { '@id': product, 'variants': [variant['@id']] }
+    serve([data, variant])
+    const wrapper = mount(ProductPriceColumn, { props: { data } })
+
+    expect(wrapper.text()).toBe('Loading…')
+    await flushPromises()
+    expect(wrapper.text()).toBe('£12.99')
+  })
+
   it('shows a dash without an active format', async () => {
     expect(await column([{ '@id': '/_api/product_variants/v1', 'price': 1299, 'active': false }])).toBe('—')
   })
