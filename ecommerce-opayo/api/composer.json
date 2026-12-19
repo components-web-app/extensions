@@ -26,7 +26,7 @@
             "options": {
                 "symlink": true,
                 "versions": {
-                    "components-web-app/ecommerce-bundle": "0.1.0-alpha.5"
+                    "components-web-app/ecommerce-bundle": "0.1.0-alpha.6"
                 }
             }
         }

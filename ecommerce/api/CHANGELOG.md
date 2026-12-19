@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.6 (2026-12-19)
 
 ### Added
 - `GET /product_reviews` takes `search` (part of the title, comment or author name, whatever the case) and `order[createdAt]` or `order[rating]`. Newest first is still the default. No migration.

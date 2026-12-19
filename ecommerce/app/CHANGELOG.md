@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.6 (2026-12-19)
 
 ### Breaking
 - Needs `@cwa/nuxt` 2.0.0-alpha.66 or later, whose extension areas can have a menu in a set order.

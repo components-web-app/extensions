@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.6 (2026-12-19)
 
 ### Changed
 - `extension.json` asks for `@cwa/nuxt` 2.0.0-alpha.66, as `@cwa/nuxt-ecommerce` does; nothing changes in this module.
