@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.8 (2026-12-20)
+
+### Changed
+- Released with `@cwa/nuxt-ecommerce` 0.1.0-alpha.8; nothing changes in this module.
+
 ## 0.1.0-alpha.7 (2026-12-20)
 
 ### Changed

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.8 (2026-12-20)
 
 ### Fixed
 - The order complete page (`EcommerceOrderConfirmation`) hid nothing when the customer signed out there, or their session ended. It now clears the order, downloads and receipt and says to sign in. A guest who never signed in still sees their order.
