@@ -133,6 +133,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { createAccountApi } from '../account/api'
 import type { DownloadResource } from '../account/types'
+import { useCwa } from '#imports'
 import { createApiRequest } from '../basket/api'
 import { createCheckoutApi, isOrderId, orderIdOf } from '../checkout/api'
 import type { OrderResource } from '../checkout/types'
@@ -230,6 +231,7 @@ async function loadDownloads(orderIri: string) {
 
 let timer: ReturnType<typeof setTimeout> | undefined
 let checkUntil = 0
+let loads = 0
 
 function settled() {
   if (paid.value && order.value) {
@@ -257,6 +259,7 @@ function stopChecking() {
 }
 
 async function load() {
+  const run = ++loads
   stopChecking()
   checkUntil = Date.now() + CHECK_FOR
   downloads.value = []
@@ -270,19 +273,43 @@ async function load() {
     return
   }
   try {
-    order.value = await checkout.orderById(props.orderId)
+    const found = await checkout.orderById(props.orderId)
+    if (run !== loads) {
+      return
+    }
+    order.value = found
     settled()
   }
   catch (thrown) {
+    if (run !== loads) {
+      return
+    }
     const status = errorStatus(thrown)
     failure.value = status === 404 || status === 401 || status === 403 ? NOT_FOUND : 'Your order could not be loaded. Please try again.'
   }
   finally {
-    loading.value = false
+    if (run === loads) {
+      loading.value = false
+    }
   }
+}
+
+function signedOut() {
+  loads++
+  stopChecking()
+  order.value = null
+  downloads.value = []
+  downloadsFailed.value = false
+  failure.value = NOT_FOUND
+  loading.value = false
 }
 
 onMounted(load)
 onBeforeUnmount(stopChecking)
 watch(() => props.orderId, load)
+watch(useCwa().auth.signedIn, (now, before) => {
+  if (before && !now) {
+    signedOut()
+  }
+})
 </script>

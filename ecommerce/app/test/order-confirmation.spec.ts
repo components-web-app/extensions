@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import OrderConfirmation from '../src/runtime/components/OrderConfirmation.vue'
-import { resetNuxt, route, useRuntimeConfig } from './stubs/imports'
+import { cwa, resetNuxt, route, useRuntimeConfig } from './stubs/imports'
 import { download } from './account-fixtures'
 import { api, basket, current, global, httpError, routeApi } from './support'
 
@@ -245,5 +245,76 @@ describe('OrderConfirmation', () => {
     expect(calls.map(call => call.key)).not.toContain(`GET ${api}/_api/users/1`)
     expect(calls.every(call => !call.key.includes('users'))).toBe(true)
     expect(wrapper.find('[role="alert"]').exists()).toBe(true)
+  })
+
+  it('hides the order and shows how to see it once the customer signs out', async () => {
+    cwa.signInAs('reader@example.com')
+    routeApi({ [`GET ${api}/_api/orders/o1`]: () => paidOrder, [current]: () => basket(), [orderDownloads]: () => ({ member: [download('d1')] }) })
+    const wrapper = mount(OrderConfirmation, { props: { orderId: 'o1' }, global })
+    await flushPromises()
+    expect(wrapper.text()).toContain('reader@example.com')
+
+    cwa.signOutNow()
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('reader@example.com')
+    expect(wrapper.text()).not.toContain('SHOP-000001')
+    expect(wrapper.text()).not.toContain('The Beekeeping Handbook')
+    expect(wrapper.find('.ecommerce-order-confirmation__downloads').exists()).toBe(false)
+    expect(wrapper.find('button[data-action="download"]').exists()).toBe(false)
+    expect(wrapper.find('button[data-action="download-receipt"]').exists()).toBe(false)
+    expect(wrapper.get('[role="alert"]').text()).toContain('Order not found')
+    expect(wrapper.get('[role="alert"]').text()).toContain('Sign in with the account you ordered with to see it.')
+    expect(wrapper.get('[role="alert"] a').text()).toBe('Go to your account')
+  })
+
+  it('stops checking a payment being confirmed once the customer signs out', async () => {
+    vi.useFakeTimers()
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
+    cwa.signInAs('reader@example.com')
+    const pending = { ...paidOrder, state: 'awaiting_payment', payments: [{ status: 'pending', kind: 'paypal', methodName: 'PayPal', amount: 999, currency: 'GBP' }] }
+    const calls = routeApi({ [`GET ${api}/_api/orders/o1`]: () => pending })
+    const wrapper = mount(OrderConfirmation, { props: { orderId: 'o1' }, global })
+    await flushPromises()
+
+    cwa.signOutNow()
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(60_000)
+
+    expect(calls.filter(call => call.key === `GET ${api}/_api/orders/o1`)).toHaveLength(1)
+    expect(wrapper.text()).not.toContain('SHOP-000001')
+    wrapper.unmount()
+  })
+
+  it('does not show an order that arrives after the customer signed out', async () => {
+    cwa.signInAs('reader@example.com')
+    let arrive: (order: unknown) => void = () => undefined
+    routeApi({ [`GET ${api}/_api/orders/o1`]: () => new Promise((resolve) => {
+      arrive = resolve
+    }), [current]: () => basket(), [orderDownloads]: () => ({ member: [download('d1')] }) })
+    const wrapper = mount(OrderConfirmation, { props: { orderId: 'o1' }, global })
+    await flushPromises()
+
+    cwa.signOutNow()
+    await flushPromises()
+    arrive(paidOrder)
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('reader@example.com')
+    expect(wrapper.text()).not.toContain('SHOP-000001')
+    expect(wrapper.get('[role="alert"]').text()).toContain('Order not found')
+  })
+
+  it('still shows the order to a customer who never signed in, such as a guest', async () => {
+    routeApi({ [`GET ${api}/_api/orders/o1`]: () => paidOrder, [current]: () => basket(), [orderDownloads]: () => ({ member: [] }) })
+
+    const wrapper = mount(OrderConfirmation, { props: { orderId: 'o1' }, global })
+    await flushPromises()
+
+    expect(wrapper.get('h1').text()).toBe('Payment successful')
+    expect(wrapper.text()).toContain('reader@example.com')
+    expect(wrapper.text()).toContain('SHOP-000001')
   })
 })
