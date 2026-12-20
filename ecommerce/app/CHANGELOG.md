@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.7 (2026-12-20)
 
 ### Added
 - Mark paid in an order's dialog, for an order waiting for an offline payment such as a bank transfer. It asks first, as it can't be undone.

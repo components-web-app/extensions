@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.7 (2026-12-20)
+
+### Changed
+- Released with `components-web-app/ecommerce-bundle` 0.1.0-alpha.7; nothing changes in this bundle.
+
 ## 0.1.0-alpha.6 (2026-12-19)
 
 ### Changed

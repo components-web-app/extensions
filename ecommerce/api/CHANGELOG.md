@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.7 (2026-12-20)
 
 ### Added
 - `GET /shop_status` (admins only): `appOriginProblem` says what to set when the shop's web address is missing or invalid, or is null.

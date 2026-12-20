@@ -55,8 +55,8 @@ path outside them, or a symlink to one, does not resolve. No `cwa` flag is neede
    `versions` gives it the version `extension.json` asks for:
    ```json
    "repositories": [
-       { "type": "path", "url": "extensions-dev/ecommerce", "options": { "symlink": false, "versions": { "components-web-app/ecommerce-bundle": "0.1.0-alpha.6" } } },
-       { "type": "path", "url": "extensions-dev/ecommerce-opayo", "options": { "symlink": false, "versions": { "components-web-app/ecommerce-opayo-bundle": "0.1.0-alpha.6" } } }
+       { "type": "path", "url": "extensions-dev/ecommerce", "options": { "symlink": false, "versions": { "components-web-app/ecommerce-bundle": "0.1.0-alpha.7" } } },
+       { "type": "path", "url": "extensions-dev/ecommerce-opayo", "options": { "symlink": false, "versions": { "components-web-app/ecommerce-opayo-bundle": "0.1.0-alpha.7" } } }
    ]
    ```
 4. In `app/package.json`, add the Nuxt modules to `dependencies` with `file:`, then install them:
