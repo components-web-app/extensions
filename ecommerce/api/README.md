@@ -42,7 +42,7 @@ silverback_ecommerce:
     # user_class: App\Entity\User            # the default: the API Components Bundle's user.class_name
     product_class: App\Entity\BookPageData
     order_number_prefix: SHOP-                 # SHOP-000001, SHOP-000002, ...
-    app_origin: '%env(ECOMMERCE_APP_ORIGIN)%'  # the default: the front end's origin, such as https://example.com
+    app_origin: '%env(default::ECOMMERCE_APP_ORIGIN)%' # the default: the front end's origin, such as https://example.com
     order:
         unpaid_lifetime: 86400                 # seconds before an unpaid order is cancelled
     checkout:
@@ -78,6 +78,11 @@ silverback_ecommerce:
         admin_recipients: [orders@example.com] # emailed about each paid order and each payment alert
     secrets_key: '%env(default::ECOMMERCE_SECRETS_KEY)%'  # the default: encrypts payment method secrets
 ```
+
+`app_origin` is the address order emails link to, and where 3-D Secure and PayPal send the customer back. The settings
+`cwa add` installs use the CWA site's own address (`https://` and `BROWSER_SERVER_NAME`) unless `ECOMMERCE_APP_ORIGIN` is
+set. Without a valid one orders are still paid, but their emails are not sent and each is logged as critical with what to
+set. `GET /shop_status` (admins only) gives the same explanation as `appOriginProblem`, or null when the address is fine.
 
 `ECOMMERCE_SECRETS_KEY` is a base64 32-byte key, made with `php -r "echo base64_encode(random_bytes(32));"`. It is
 read only when a payment method's secret is saved or used, so a site with no secrets needs none, and a missing or

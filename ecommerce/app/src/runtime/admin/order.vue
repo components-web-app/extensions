@@ -14,6 +14,19 @@
       <CwaUiFormSection title="Order">
         <CwaUiDetailList :items="summary" />
       </CwaUiFormSection>
+      <CwaUiFormSection
+        v-if="offlinePayment"
+        title="Payment"
+        :description="`Waiting for ${offlineAmount}${offlinePayment.label ? ` by ${offlinePayment.label}` : ''}. Mark the order paid once the money has arrived.`"
+      >
+        <div>
+          <CwaUiButton
+            label="Mark paid"
+            :loading="actionRunning"
+            @click="markPaid"
+          />
+        </div>
+      </CwaUiFormSection>
       <CwaUiFormSection title="Lines">
         <CwaUiDataTable
           align-top
@@ -179,6 +192,8 @@ interface AdminRefund {
 
 interface AdminPayment {
   gateway?: string
+  kind?: string
+  label?: string | null
   method?: string
   status?: string
   amount?: number
@@ -298,6 +313,11 @@ const address = computed(() => {
   ]
 })
 
+const offlinePayment = computed(() => order.value?.state === 'awaiting_payment'
+  ? order.value.payments?.find(payment => payment.kind === 'offline' && payment.status === 'pending')
+  : undefined)
+const offlineAmount = computed(() => money(offlinePayment.value?.amount, offlinePayment.value?.currency ?? order.value?.currency, locale))
+
 const paymentColumns = [
   { key: 'date', label: 'Date', nowrap: true },
   { key: 'gateway', label: 'Gateway' },
@@ -358,6 +378,27 @@ async function loadDownloads() {
 }
 
 watch(() => order.value?.['@id'], loadDownloads, { immediate: true })
+
+async function markPaid() {
+  const iri = order.value?.['@id']
+  if (iri && await runAction({
+    endpoint: `${iri}/mark-paid`,
+    confirm: {
+      title: `Mark order ${order.value?.number} as paid?`,
+      lines: [
+        { text: `Only do this once ${offlineAmount.value} has arrived.` },
+        { text: 'The customer is emailed their confirmation and given any downloads.' },
+        { text: 'This can\'t be undone.' },
+      ],
+      keep: 'Not yet',
+      go: 'Mark paid',
+      tone: 'accent',
+    },
+    success: 'Order marked as paid',
+  })) {
+    await loadDownloads()
+  }
+}
 
 function resendConfirmation() {
   const iri = order.value?.['@id']

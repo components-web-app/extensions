@@ -396,10 +396,11 @@ never a route name. They are built from the CWA admin kit (`CwaAdminList`, `useC
 
 - **Orders** (`/_cwa/orders`): the orders from `GET /orders`, newest first, with the number, date, billing name and
   email, total and a state badge. Search matches the number or email; filter by state (`state[]`) and by the days
-  placed (`createdAt[after]` and `createdAt[before]`, the last day included); sort by the Date or Total heading. An order shows its
+  placed (`createdAt[after]` and `createdAt[before]`, the last day included); sort by the Date or Total heading. A warning above
+  the list says when the shop has no valid web address, so its order emails can't be sent (`GET /shop_status`). An order shows its
   summary, lines, totals, billing address and notes, its payments (date, gateway, method and card, status, amount,
-  reference) and its downloads (`GET /orders/{id}/downloads`: granted, download count, last downloaded, revoked). A
-  paid order can have its confirmation email resent (`POST /orders/{id}/confirmation-email`), its missing downloads
+  reference) and its downloads (`GET /orders/{id}/downloads`: granted, download count, last downloaded, revoked). An
+  order waiting for an offline payment can, after a confirm, be marked paid (`POST /orders/{id}/mark-paid`). A paid order can have its confirmation email resent (`POST /orders/{id}/confirmation-email`), its missing downloads
   granted (`POST /orders/{id}/downloads/regrant`) and, after a confirm, be refunded (`POST /orders/{id}/refund`).
   The gateway and reference show once the API serialises them for admins. In its tables, SKUs, amounts, dates,
   statuses and references never wrap, a payment's gateway message and a refund's private note show on a line under it,

@@ -1,7 +1,12 @@
 # Settings: https://github.com/components-web-app/extensions/tree/main/ecommerce/api#requirements
-# Environment: ECOMMERCE_APP_ORIGIN (the front end's origin, such as https://example.com) and, once a payment method
-# has a secret, ECOMMERCE_SECRETS_KEY (php -r "echo base64_encode(random_bytes(32));"). Never put keys in this file.
+# Environment: once a payment method has a secret, ECOMMERCE_SECRETS_KEY (php -r "echo base64_encode(random_bytes(32));").
+# Never put keys in this file. ECOMMERCE_APP_ORIGIN is needed only when the shop isn't at the site's own address, such as
+# https://shop.example.com.
+parameters:
+    ecommerce_site_origin: 'https://%env(BROWSER_SERVER_NAME)%'
+
 silverback_ecommerce:
+    app_origin: '%env(default:ecommerce_site_origin:ECOMMERCE_APP_ORIGIN)%'
     currency: GBP
     product_class: App\Entity\ProductPageData # src/Entity/ProductPageData.php, which cwa add creates
     order_number_prefix: SHOP-

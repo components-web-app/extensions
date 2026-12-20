@@ -17,16 +17,30 @@ namespace Silverback\EcommerceBundle\Payment;
  */
 final readonly class AppOrigin
 {
-    public function __construct(private string $origin)
+    public function __construct(private ?string $origin)
     {
     }
 
     public function value(): string
     {
-        if (1 !== preg_match('#\Ahttps?://[A-Za-z0-9.-]+(:\d{1,5})?\z#', $this->origin)) {
-            throw new \LogicException('silverback_ecommerce.app_origin must be an origin such as https://example.com, with no path or trailing slash.');
+        $problem = $this->problem();
+        if (null === $this->origin || null !== $problem) {
+            throw new \LogicException((string) $problem);
         }
 
         return $this->origin;
+    }
+
+    /**
+     * Why the origin can't be used and how to set it, or null when it can.
+     */
+    public function problem(): ?string
+    {
+        $fix = 'Set ECOMMERCE_APP_ORIGIN, or silverback_ecommerce.app_origin, to an origin such as https://example.com, with no path or trailing slash.';
+        if (\in_array($this->origin, [null, '', 'https://', 'http://'], true)) {
+            return 'The shop\'s web address is not set. ' . $fix;
+        }
+
+        return 1 === preg_match('#\Ahttps?://[A-Za-z0-9.-]+(:\d{1,5})?\z#', $this->origin) ? null : \sprintf('The shop\'s web address "%s" is not valid. %s', $this->origin, $fix);
     }
 }

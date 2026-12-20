@@ -22,6 +22,12 @@ class OrderEmailTest extends FunctionalTestCase
 {
     use DownloadTrait;
 
+    protected function tearDown(): void
+    {
+        unset($_SERVER['TEST_APP_ORIGIN']);
+        parent::tearDown();
+    }
+
     public function test_paid_order_sends_confirmation_email_with_receipt(): void
     {
         $client = static::createClient();
@@ -49,6 +55,22 @@ class OrderEmailTest extends FunctionalTestCase
         self::assertStringContainsString('View your order', (string) $email->getHtmlBody());
         self::assertSame([$order['number'] . '.pdf'], self::pdfs($email));
         self::assertSame([], TestLogger::records('critical'));
+    }
+
+    public function test_an_order_is_still_paid_when_the_shop_has_no_valid_web_address_and_the_log_says_what_to_set(): void
+    {
+        $_SERVER['TEST_APP_ORIGIN'] = 'example.com';
+        $client = static::createClient();
+        $order = self::unpaidOrder($client, [self::createDownloadableVariant($client, 'bee-pdf', 1299, 'ebooks/bee.pdf', 'PDF', 'The Beekeeping Handbook')]);
+        FakeProvider::answerWith('paid');
+
+        self::pay($client, $order);
+
+        self::assertSame('paid', $client->request('GET', $order['@id'], self::ADMIN)->toArray()['state']);
+        self::assertSame([], self::emailsTo('customer@example.com'));
+        $record = array_column(TestLogger::records('critical'), 'context', 'message')['The order confirmation email could not be sent.'];
+        self::assertInstanceOf(\LogicException::class, $record['exception']);
+        self::assertStringContainsString('Set ECOMMERCE_APP_ORIGIN', $record['exception']->getMessage());
     }
 
     public function test_the_confirmation_email_shows_how_many_copies_of_a_line_were_bought(): void

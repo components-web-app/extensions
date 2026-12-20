@@ -144,7 +144,7 @@ class SilverbackEcommerceBundleTest extends TestCase
 
         self::assertSame('%env(default::ECOMMERCE_SECRETS_KEY)%', $config['secrets_key']);
         self::assertArrayNotHasKey('opayo', $config);
-        self::assertSame('%env(ECOMMERCE_APP_ORIGIN)%', $config['app_origin']);
+        self::assertSame('%env(default::ECOMMERCE_APP_ORIGIN)%', $config['app_origin']);
         self::assertSame(['', ['unpaid_lifetime' => 86400], ['reconcile_after' => 900, 'abandon_after' => 3600, 'return_path' => '/checkout/complete/{id}']], [$config['order_number_prefix'], $config['order'], $config['payment']]);
     }
 

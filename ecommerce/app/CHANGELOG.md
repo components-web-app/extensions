@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- Mark paid in an order's dialog, for an order waiting for an offline payment such as a bank transfer. It asks first, as it can't be undone.
+- The Orders page warns admins when order emails can't be sent because the shop has no valid web address, with what to set. Needs `components-web-app/ecommerce-bundle` of the same version.
+
 ## 0.1.0-alpha.6 (2026-12-19)
 
 ### Breaking

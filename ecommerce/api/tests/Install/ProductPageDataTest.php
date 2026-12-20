@@ -21,6 +21,7 @@ use Cwa\ApiBundle\Entity\Core\Layout;
 use Cwa\ApiBundle\Entity\Core\Page;
 use Silverback\EcommerceBundle\Entity\AbstractProduct;
 use Silverback\EcommerceBundle\Entity\ProductVariant;
+use Silverback\EcommerceBundle\Payment\AppOrigin;
 use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Entity\User;
 use Symfony\Component\HttpKernel\KernelInterface;
 
@@ -75,6 +76,28 @@ class ProductPageDataTest extends ApiTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame(['The Book', true, [$variant->toArray()['@id']]], [$read['title'], $read['active'], $read['variants']]);
+    }
+
+    public function test_a_new_shop_uses_the_sites_own_address_unless_it_sets_another(): void
+    {
+        try {
+            $_SERVER['BROWSER_SERVER_NAME'] = 'shop.example.com';
+            self::assertSame('https://shop.example.com', self::appOrigin());
+
+            $_SERVER['ECOMMERCE_APP_ORIGIN'] = 'https://www.example.com';
+            self::assertSame('https://www.example.com', self::appOrigin());
+        } finally {
+            unset($_SERVER['BROWSER_SERVER_NAME'], $_SERVER['ECOMMERCE_APP_ORIGIN']);
+        }
+    }
+
+    private static function appOrigin(): string
+    {
+        static::bootKernel();
+        $origin = static::getContainer()->get(AppOrigin::class);
+        \assert($origin instanceof AppOrigin);
+
+        return $origin->value();
     }
 
     private static function installSetting(string $key): string

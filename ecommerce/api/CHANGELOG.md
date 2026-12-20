@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- `GET /shop_status` (admins only): `appOriginProblem` says what to set when the shop's web address is missing or invalid, or is null.
+
+### Changed
+- The settings `cwa add` installs take the shop's address from the site's own (`BROWSER_SERVER_NAME`), so a new shop needs no `ECOMMERCE_APP_ORIGIN`. Setting it still overrides the address. A shop already installed keeps its settings file.
+- A missing `ECOMMERCE_APP_ORIGIN` is reported with what to set, not as "Environment variable not found". An order is still paid without it, but its emails are not sent. No migration.
+
 ## 0.1.0-alpha.6 (2026-12-19)
 
 ### Added

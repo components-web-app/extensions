@@ -69,6 +69,33 @@ describe('the orders admin list', () => {
     expect(second!.get('[data-stub="badge"]').attributes('data-tone')).toBe('warning')
   })
 
+  function serveStatus(appOriginProblem: string | null) {
+    cwa.fetch.mockImplementation(({ path }: { path: string }) => ({ response: Promise.resolve({ _data: path === '/shop_status' ? { appOriginProblem } : {} }) }))
+  }
+
+  it('warns that order emails can\'t be sent while the shop has no valid web address, with how to fix it', async () => {
+    serveStatus('The shop\'s web address is not set. Set ECOMMERCE_APP_ORIGIN.')
+    const wrapper = mount(Orders, { global })
+    await flushPromises()
+
+    const alert = wrapper.get('[data-stub="alert"]')
+    expect(alert.attributes('data-tone')).toBe('danger')
+    expect(alert.get('strong').text()).toBe('Order emails can\'t be sent: the shop doesn\'t know its web address')
+    expect(alert.text()).toContain('The shop\'s web address is not set. Set ECOMMERCE_APP_ORIGIN.')
+  })
+
+  it('shows no warning when the address is set, or when the API can\'t say', async () => {
+    serveStatus(null)
+    const known = mount(Orders, { global })
+    await flushPromises()
+    expect(known.find('[data-stub="alert"]').exists()).toBe(false)
+
+    cwa.fetch.mockImplementation(() => ({ response: Promise.reject(new Error('404')) }))
+    const older = mount(Orders, { global })
+    await flushPromises()
+    expect(older.find('[data-stub="alert"]').exists()).toBe(false)
+  })
+
   it('filters by state through state[] in the query', async () => {
     const wrapper = mount(Orders, { global })
 
@@ -461,6 +488,72 @@ describe('the order dialog', () => {
     await flushPromises()
 
     expect(texts(wrapper.get('table[data-table="Refunds"]'), 'tbody tr[data-note] p')).toEqual(['Recorded only, by admin@example.com', 'Private note: Opayo was down'])
+  })
+
+  const transfer = { gateway: 'offline', kind: 'offline', method: 'bank_transfer', label: 'Bank transfer', status: 'pending', amount: 3098, currency: 'GBP', requestedAt: '2026-11-20T10:00:00+00:00' }
+
+  it('offers to mark an order paid while it waits for an offline payment', async () => {
+    const wrapper = mountOrder(order({ state: 'awaiting_payment', paidAt: null, payments: [{ ...transfer, label: 'Cheque', status: 'failed' }, transfer] }))
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Waiting for £30.98 by Bank transfer. Mark the order paid once the money has arrived.')
+    expect(button(wrapper, 'Mark paid')).toBeDefined()
+  })
+
+  it.each([
+    ['a paid order', { state: 'paid', payments: [{ ...transfer, status: 'succeeded' }] }],
+    ['a refunded order', { state: 'refunded', payments: [{ ...transfer, status: 'refunded' }] }],
+    ['a cancelled order', { state: 'cancelled', payments: [transfer] }],
+    ['a card payment in progress', { state: 'awaiting_payment', payments: [{ ...transfer, gateway: 'acme_pay', kind: 'card' }] }],
+    ['a PayPal payment in progress', { state: 'awaiting_payment', payments: [{ ...transfer, gateway: 'acme_pay', kind: 'paypal' }] }],
+    ['an offline payment that failed', { state: 'awaiting_payment', payments: [{ ...transfer, status: 'failed' }] }],
+    ['no payment yet', { state: 'awaiting_payment', payments: [] }],
+  ])('does not offer to mark paid: %s', async (_case, extra) => {
+    const wrapper = mountOrder(order(extra))
+    await flushPromises()
+
+    expect(button(wrapper, 'Mark paid')).toBeUndefined()
+  })
+
+  it('asks before marking an order paid, saying what happens, then loads its downloads', async () => {
+    const wrapper = mountOrder(order({ state: 'awaiting_payment', paidAt: null, payments: [transfer] }))
+    await flushPromises()
+    cwa.fetch.mockClear()
+
+    await button(wrapper, 'Mark paid')!.trigger('click')
+    await flushPromises()
+
+    expect(adminItem.runAction).toHaveBeenCalledTimes(1)
+    expect(adminItem.runAction).toHaveBeenCalledWith({
+      endpoint: `${orderIri}/mark-paid`,
+      confirm: {
+        title: 'Mark order SHOP-000042 as paid?',
+        lines: [
+          { text: 'Only do this once £30.98 has arrived.' },
+          { text: 'The customer is emailed their confirmation and given any downloads.' },
+          { text: 'This can\'t be undone.' },
+        ],
+        keep: 'Not yet',
+        go: 'Mark paid',
+        tone: 'accent',
+      },
+      success: 'Order marked as paid',
+    })
+    expect(cwa.fetch).toHaveBeenCalledWith({ path: `${orderIri}/downloads`, noQuery: true })
+  })
+
+  it('leaves the order awaiting payment when marking it paid is cancelled or refused', async () => {
+    const wrapper = mountOrder(order({ state: 'awaiting_payment', paidAt: null, payments: [transfer] }))
+    await flushPromises()
+    cwa.fetch.mockClear()
+    adminItem.runAction.mockResolvedValue(false)
+
+    await button(wrapper, 'Mark paid')!.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Awaiting payment')
+    expect(button(wrapper, 'Mark paid')).toBeDefined()
+    expect(cwa.fetch).not.toHaveBeenCalled()
   })
 
   it('offers no actions for an order that is not paid', async () => {
