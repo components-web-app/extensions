@@ -1,7 +1,17 @@
 packages:
   - '*/app'
 strictPeerDependencies: false
-minimumReleaseAge: 0
+# Third-party versions must be a day old. For an urgent security fix, add '<package>@<version>' below; remove it once it's a day old.
+minimumReleaseAge: 1440
+minimumReleaseAgeExclude:
+  - '@cwa/*'
+# Fixed releases for advisories in build and test tooling; remove each once nothing depends on an affected version.
+overrides:
+  'css-what@<8.1.0': ^8.1.0
+  'domutils@<4.1.0': ^4.1.2
+  'glob@>=13.0.5 <14.0.6': ^14.0.6
+  'minimatch@>=7.0.0 <11.0.10': ^11.0.10
+  'tar@<8.0.2': ^8.0.2
 allowBuilds:
   '@parcel/watcher': true
   esbuild: true

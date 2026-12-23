@@ -10,7 +10,9 @@ permissions:
 jobs:
   npm:
     name: npm (${{ matrix.package }})
+    if: github.repository_owner == 'components-web-app'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
       id-token: write
@@ -19,9 +21,11 @@ jobs:
       matrix:
         package: [ecommerce/app, ecommerce-opayo/app]
     steps:
-      - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
           cache: pnpm
@@ -46,4 +50,4 @@ jobs:
           published="$(npm view "$name" versions --json 2>/dev/null || echo '[]')"
           tag="$(node -e 'const [v, p] = [process.argv[1], [JSON.parse(process.argv[2] || "[]")].flat()]; const pre = v.split("-")[1]; process.stdout.write(!pre ? "latest" : p.some(x => !x.includes("-")) ? pre.split(".")[0] : "latest")' "$version" "$published")"
           echo "Staging $name@$version under the $tag tag. It goes live once approved on npmjs.com."
-          npx -y npm@^11.15 stage publish "$RUNNER_TEMP"/pack/*.tgz --access public --provenance --tag "$tag"
+          npx -y npm@11.21.3 stage publish "$RUNNER_TEMP"/pack/*.tgz --access public --provenance --tag "$tag"
