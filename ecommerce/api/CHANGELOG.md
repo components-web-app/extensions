@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.9 (2026-12-23)
+
+### Changed
+- Needs `components-web-app/api-components-bundle` 2.0.0-beta.1 or later. It has the same code as alpha.82, and nothing else changes in this bundle.
+
 ## 0.1.0-alpha.8 (2026-12-20)
 
 ### Changed

@@ -10,7 +10,7 @@ other dependency.
 | `ecommerce` | A shop for digital goods: catalogue, basket, coupons, checkout, orders, downloads, receipts and sales reports | `components-web-app/ecommerce-bundle` | `@cwa/nuxt-ecommerce` |
 | `ecommerce-opayo` | Opayo Pi payments for `ecommerce`: cards with 3-D Secure, PayPal, Apple Pay and Google Pay | `components-web-app/ecommerce-opayo-bundle` | `@cwa/nuxt-ecommerce-opayo` |
 
-Both need `@cwa/nuxt` 2.0.0-alpha.66 and `components-web-app/api-components-bundle` 2.0.0-alpha.74 or later; 0.1.0-alpha.4 needs alpha.70 or later, and 0.1.0-alpha.3 and earlier need 2.0.0-alpha.48 up to alpha.69.
+Both need `@cwa/nuxt` 2.0.0-beta.1 and `components-web-app/api-components-bundle` 2.0.0-beta.1 or later; 0.1.0-alpha.5 to 0.1.0-alpha.8 need `@cwa/nuxt` 2.0.0-alpha.66 and the bundle alpha.74 or later, 0.1.0-alpha.4 needs alpha.70 or later, and 0.1.0-alpha.3 and earlier need 2.0.0-alpha.48 up to alpha.69.
 
 ## Add one
 
@@ -55,8 +55,8 @@ path outside them, or a symlink to one, does not resolve. No `cwa` flag is neede
    `versions` gives it the version `extension.json` asks for:
    ```json
    "repositories": [
-       { "type": "path", "url": "extensions-dev/ecommerce", "options": { "symlink": false, "versions": { "components-web-app/ecommerce-bundle": "0.1.0-alpha.8" } } },
-       { "type": "path", "url": "extensions-dev/ecommerce-opayo", "options": { "symlink": false, "versions": { "components-web-app/ecommerce-opayo-bundle": "0.1.0-alpha.8" } } }
+       { "type": "path", "url": "extensions-dev/ecommerce", "options": { "symlink": false, "versions": { "components-web-app/ecommerce-bundle": "0.1.0-alpha.9" } } },
+       { "type": "path", "url": "extensions-dev/ecommerce-opayo", "options": { "symlink": false, "versions": { "components-web-app/ecommerce-opayo-bundle": "0.1.0-alpha.9" } } }
    ]
    ```
 4. In `app/package.json`, add the Nuxt modules to `dependencies` with `file:`, then install them:

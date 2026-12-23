@@ -4,8 +4,8 @@
   "needs": [
     "ecommerce"
   ],
-  "module": "2.0.0-alpha.66",
-  "bundle": "2.0.0-alpha.74",
+  "module": "2.0.0-beta.1",
+  "bundle": "2.0.0-beta.1",
   "composer": {
     "components-web-app/ecommerce-opayo-bundle": "^0.1.0-alpha.4"
   },

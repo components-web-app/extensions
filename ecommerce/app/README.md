@@ -386,7 +386,7 @@ Error messages show the API's violation messages for a 4xx response, and a gener
 
 ## Admin
 
-The module registers its admin with `@cwa/nuxt` (2.0.0-alpha.66 or later) through the `cwa:extend` hook, as the
+The module registers its admin with `@cwa/nuxt` (2.0.0-beta.1 or later) through the `cwa:extend` hook, as the
 E-commerce area (`/_cwa/ecommerce`, listed under Extensions), open to `ROLE_ADMIN`. Its menu has Sales (with Orders,
 Coupons and Sales report as tabs), Products, Reviews and Payment methods.
 Reviews shows how many are waiting for moderation, from `runtime/admin/counts.ts`. Each item opens
