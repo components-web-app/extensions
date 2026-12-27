@@ -202,7 +202,7 @@ importers:
         version: 2.6.0(@vue/compiler-dom@3.5.48)(@vue/server-renderer@3.5.48)(vue@3.5.48(typescript@6.0.3))
       get-tsconfig:
         specifier: ^4.14.7
-        version: 4.14.7
+        version: 4.14.8
       happy-dom:
         specifier: ^21.0.4
         version: 21.0.4
@@ -263,7 +263,7 @@ importers:
         version: 2.6.0(@vue/compiler-dom@3.5.48)(@vue/server-renderer@3.5.48)(vue@3.5.48(typescript@6.0.3))
       get-tsconfig:
         specifier: ^4.14.7
-        version: 4.14.7
+        version: 4.14.8
       happy-dom:
         specifier: ^21.0.4
         version: 21.0.4
@@ -2953,8 +2953,8 @@ packages:
   get-port-please@3.2.0:
     resolution: {integrity: sha512-I9QVvBw5U/hw3RmWpYKRumUeaDgxTPd401x364rLmWBJcOQ753eov1eTgzDqRG9bqFIfDc7gfzcQEWrUri3o1A==}
 
-  get-tsconfig@4.14.7:
-    resolution: {integrity: sha512-uT5DTS9DxGH3MRSl+tqgUAeHHOG9eiJQQS6U3fWoP3W2o3qeo8EZTGXVy97+/0RGZTykasxCr2coaVs/vGsujA==}
+  get-tsconfig@4.14.8:
+    resolution: {integrity: sha512-aqQA2jGYL4N1yJe7hVWK/XqClvOfnRf5xfUU/cvML3TSVv57LBHrpJmFjnH/6WjNYY8K94nwD51VdtpSmIAfLg==}
 
   giget@3.3.1:
     resolution: {integrity: sha512-r+mvuDjrjMpsdw46Kmeydb8bdHm7wOKw8wNBtTndkjbPjgAp5oUJUxRE76wZFknxIPokfWvep2qSXK37aXE6zg==}
@@ -5631,7 +5631,7 @@ snapshots:
       citty: 0.2.2
       consola: 3.4.2
       defu: 6.1.7
-      get-tsconfig: 4.14.7
+      get-tsconfig: 4.14.8
       jiti: 2.7.0
       magic-regexp: 0.11.3(@babel/parser@7.29.18)(esbuild@0.28.2)(rolldown@1.4.0)(rollup@4.70.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4))
       mkdist: 2.4.1(typescript@6.0.3)(vue-sfc-transformer@0.3.6(@volar/typescript@2.4.35(typescript@6.0.3))(@vue/compiler-core@3.5.48)(@vue/language-core@3.4.4)(esbuild@0.28.2)(rolldown@1.4.0)(typescript@6.0.3)(vue@3.5.48(typescript@6.0.3)))(vue-tsc@3.4.4(typescript@6.0.3))(vue@3.5.48(typescript@6.0.3))
@@ -7749,7 +7749,7 @@ snapshots:
 
   get-port-please@3.2.0: {}
 
-  get-tsconfig@4.14.7:
+  get-tsconfig@4.14.8:
     dependencies:
       resolve-pkg-maps: 1.0.0
 
