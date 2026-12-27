@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.10 (2026-12-27)
+
+### Changed
+- Needs `components-web-app/api-components-bundle` 2.0.0-beta.2 or later, as `components-web-app/ecommerce-bundle` does. Nothing else changes in this bundle.
+
 ## 0.1.0-alpha.9 (2026-12-23)
 
 ### Changed

@@ -183,8 +183,8 @@ importers:
         version: 6.1.7
     devDependencies:
       '@cwa/nuxt':
-        specifier: ^2.0.0-beta.1
-        version: 2.0.0-beta.1(c8581e351cbeb14b9aff32635da3e979)
+        specifier: ^2.0.0-beta.2
+        version: 2.0.0-beta.2(c8581e351cbeb14b9aff32635da3e979)
       '@cwa/nuxt-ecommerce':
         specifier: workspace:*
         version: link:../../ecommerce/app
@@ -247,8 +247,8 @@ importers:
         version: 1.5.1
     devDependencies:
       '@cwa/nuxt':
-        specifier: ^2.0.0-beta.1
-        version: 2.0.0-beta.1(c8581e351cbeb14b9aff32635da3e979)
+        specifier: ^2.0.0-beta.2
+        version: 2.0.0-beta.2(c8581e351cbeb14b9aff32635da3e979)
       '@nuxt/module-builder':
         specifier: ^1.0.4
         version: 1.0.4(@babel/parser@7.29.18)(@nuxt/cli@4.1.1(@nuxt/schema@4.7.1)(jiti@2.7.0)(oxc-parser@0.163.0)(rolldown@1.4.0)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)))(@volar/typescript@2.4.35(typescript@6.0.3))(@vue/compiler-core@3.5.48)(@vue/language-core@3.4.4)(esbuild@0.28.2)(rolldown@1.4.0)(rollup@4.70.1)(typescript@6.0.3)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4))(vue-tsc@3.4.4(typescript@6.0.3))(vue@3.5.48(typescript@6.0.3))
@@ -449,8 +449,8 @@ packages:
     resolution: {integrity: sha512-gdkFe/Z4KU1q8Y5S3GYScXGcOnO56dgWwIs5+97Ij1VIKISItOIUlCXUq4VLbdnRclF+SSQ49sLsn3KeV111AA==}
     engines: {node: '>=20.19.0'}
 
-  '@cwa/nuxt@2.0.0-beta.1':
-    resolution: {integrity: sha512-RXMQcLutm1AKBiGoyU64CKgf1LpPT6Bksf8LXFxRiNrQ6195sYX2ATFESQ5rgjOmPudbTS969OOHzZ+WeuM0bg==}
+  '@cwa/nuxt@2.0.0-beta.2':
+    resolution: {integrity: sha512-ts9AXIfBWQgtqAHZdQziq4dv+xjH8fBgT/JB7UnRkEZYRLh3OT0elC/I3JDbwEP8yrm6531955V5rWJRS2fGfg==}
     engines: {pnpm: '>=11.5.3'}
     hasBin: true
     peerDependencies:
@@ -5055,7 +5055,7 @@ snapshots:
 
   '@csstools/css-tokenizer@4.0.3': {}
 
-  '@cwa/nuxt@2.0.0-beta.1(c8581e351cbeb14b9aff32635da3e979)':
+  '@cwa/nuxt@2.0.0-beta.2(c8581e351cbeb14b9aff32635da3e979)':
     dependencies:
       '@iconify-json/lucide': 1.2.168
       '@internationalized/date': 3.12.4
@@ -8434,7 +8434,7 @@ snapshots:
       '@clack/prompts': 1.9.0
       '@nuxt/kit': 4.7.1(@nuxt/schema@4.7.1)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.163.0)(rolldown@1.4.0)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.4.0)(rollup@4.70.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)))
       '@unhead/vue': 3.5.5(@oxc-project/types@0.161.0)(esbuild@0.28.2)(lightningcss@1.33.0)(oxc-parser@0.163.0)(rolldown@1.4.0)(rollup@4.70.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4))(vue@3.5.48(typescript@6.0.3))
-      '@vue/compiler-sfc': 3.5.47
+      '@vue/compiler-sfc': 3.5.48
       consola: 3.4.2
       defu: 6.1.7
       devalue: 6.0.4

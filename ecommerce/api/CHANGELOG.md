@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.10 (2026-12-27)
+
+### Changed
+- Needs `components-web-app/api-components-bundle` 2.0.0-beta.2 or later. Nothing else changes in this bundle. Upgrading the API Components Bundle needs a database migration: follow its UPGRADE.md.
+
 ## 0.1.0-alpha.9 (2026-12-23)
 
 ### Changed

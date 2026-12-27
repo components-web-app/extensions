@@ -236,7 +236,7 @@ page component.
 
 The basket, checkout and account can instead be CWA pages, so they keep the CWA admin bar, take the layout chosen in
 the CWA admin and let editors add content around the shop. The module registers its `runtime/cwa` folder with
-`@cwa/nuxt` (`cwa:extend`), which adds three CWA components in the **Shop** group, each for the API Components Bundle
+`@cwa/nuxt` (`cwa:build:extend`), which adds three CWA components in the **Shop** group, each for the API Components Bundle
 component of the same `@type` that the e-commerce bundle adds beside it:
 
 - `EcommerceBasket`: the basket page above.
@@ -386,7 +386,7 @@ Error messages show the API's violation messages for a 4xx response, and a gener
 
 ## Admin
 
-The module registers its admin with `@cwa/nuxt` (2.0.0-beta.1 or later) through the `cwa:extend` hook, as the
+The module registers its admin with `@cwa/nuxt` (2.0.0-beta.2 or later) through the `cwa:build:extend` hook, as the
 E-commerce area (`/_cwa/ecommerce`, listed under Extensions), open to `ROLE_ADMIN`. Its menu has Sales (with Orders,
 Coupons and Sales report as tabs), Products, Reviews and Payment methods.
 Reviews shows how many are waiting for moderation, from `runtime/admin/counts.ts`. Each item opens

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.10 (2026-12-27)
+
+### Changed
+- Needs `@cwa/nuxt` 2.0.0-beta.2 or later. The module now registers its admin through the `cwa:build:extend` hook. Earlier versions used `cwa:extend`, which `@cwa/nuxt` deprecates and will remove in 2.0.0.
+
 ## 0.1.0-alpha.9 (2026-12-23)
 
 ### Changed

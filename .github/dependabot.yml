@@ -6,6 +6,9 @@ updates:
       interval: weekly
     versioning-strategy: increase-if-necessary
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: typescript
+        versions: ['>=7']
   - package-ecosystem: composer
     directories: [/ecommerce/api, /ecommerce-opayo/api]
     schedule:

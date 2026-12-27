@@ -244,7 +244,7 @@ describe('module', () => {
   it('registers the shop admin with CWA as the E-commerce area: its screens and their counts, the products list and the product formats tab', async () => {
     const { callHook } = await setup()
     const extensions: Record<string, unknown>[] = []
-    callHook('cwa:extend', (extension: Record<string, unknown>) => extensions.push(extension))
+    callHook('cwa:build:extend', (extension: Record<string, unknown>) => extensions.push(extension))
 
     expect(extensions).toEqual([{
       name: '@cwa/nuxt-ecommerce',
@@ -275,7 +275,7 @@ describe('module', () => {
     const { callHook } = await setup({ products: { label: { singular: 'cheese' } } })
     type PositionedPage = CwaExtensionAreaPage & { position?: number }
     const extensions: { adminPages: PositionedPage[], pageDataLists: PositionedPage[] }[] = []
-    callHook('cwa:extend', (extension: typeof extensions[number]) => extensions.push(extension))
+    callHook('cwa:build:extend', (extension: typeof extensions[number]) => extensions.push(extension))
 
     const { adminPages, pageDataLists } = extensions[0]!
     const menu = areaSections([...adminPages, ...pageDataLists].sort((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity) || 0))
@@ -291,7 +291,7 @@ describe('module', () => {
   it('names the products list and the products as the site does', async () => {
     const { nuxt, callHook } = await setup({ products: { label: { singular: 'cheese', plural: 'cheeses' } } })
     const extensions: { pageDataLists?: { label: string }[] }[] = []
-    callHook('cwa:extend', (extension: { pageDataLists?: { label: string }[] }) => extensions.push(extension))
+    callHook('cwa:build:extend', (extension: { pageDataLists?: { label: string }[] }) => extensions.push(extension))
 
     expect(extensions[0]!.pageDataLists!.map(list => list.label)).toEqual(['Cheeses'])
     expect(nuxt.options.runtimeConfig.public.ecommerce?.productLabel).toEqual({ singular: 'cheese', plural: 'cheeses' })
@@ -308,7 +308,7 @@ describe('module', () => {
   it('keeps the shop\'s own paths out of the page cache wherever the site puts them', async () => {
     const { callHook } = await setup({ basketPage: '/cart', checkoutPage: '/pay', accountPage: '/me' })
     const extensions: { pageCache?: Record<string, false> }[] = []
-    callHook('cwa:extend', (extension: { pageCache?: Record<string, false> }) => extensions.push(extension))
+    callHook('cwa:build:extend', (extension: { pageCache?: Record<string, false> }) => extensions.push(extension))
 
     expect(extensions[0]!.pageCache).toEqual({ '/cart': false, '/pay': false, '/pay/**': false, '/me': false, '/me/**': false })
   })

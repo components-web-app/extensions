@@ -196,7 +196,7 @@ export default defineNuxtModule<ModuleOptions>({
 
     nuxt.options.build.transpile.push(resolve('./runtime'))
 
-    nuxt.hook('cwa:extend', (register) => {
+    nuxt.hook('cwa:build:extend', (register) => {
       register({
         name: '@cwa/nuxt-ecommerce',
         prefix: 'Ecommerce',
