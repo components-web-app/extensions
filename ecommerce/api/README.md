@@ -122,8 +122,8 @@ Run this every 10 minutes:
 bin/console ecommerce:payments:reconcile
 ```
 It asks each payment's gateway about payments still in progress after `reconcile_after` and finalises them, abandons those still in
-progress after `abandon_after`, cancels orders unpaid after `unpaid_lifetime` that have no payment in progress, and
-removes idempotency keys older than a day. It exits with a failure if anything could not be reconciled.
+progress after `abandon_after`, and cancels orders unpaid after `unpaid_lifetime` that have no payment in progress. It
+exits with a failure if anything could not be reconciled.
 
 ## Catalogue
 A product is CWA page data: its title is the page data's `title`, its page is the page data's route, and it is read and
@@ -654,10 +654,11 @@ payment methods, payment gateways and the payment return are always sent with
 its cookie, so a shared cache must never store or merge these responses. Products and variants keep the defaults.
 
 ## Idempotency
-`POST /checkout` and `POST /orders/{id}/payments` need an `Idempotency-Key` header of up to 255 characters, new for each
-press of the button, or they give a 400. A retry with the same key and body within a day gets the first response again,
-with `Idempotent-Replayed: true`. The same key with a different body, or while the first request is still running, is a
-409. A server error is not kept, so it can be retried.
+`POST /checkout` and `POST /orders/{id}/payments` need an `Idempotency-Key` header holding a new UUID for each press of
+the button, or they give a 400. The API Components Bundle handles the key: a retry with the same key and request within
+a day gets the first response again, errors included, with `Idempotent-Replayed: true`. Its README lists the other
+answers, such as a 422 for the same key with a different request. A payment is saved before its gateway is called, and
+the gateway is called once the save has committed, outside any database transaction.
 
 ## Events
 These are dispatched after the change is committed. A listener that fails is logged and does not undo the change.

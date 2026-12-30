@@ -9,8 +9,6 @@
  * file that was distributed with this source code.
  */
 
-namespace Silverback\EcommerceBundle\Model;
-
 namespace Silverback\EcommerceBundle\State;
 
 use ApiPlatform\Metadata\Operation;
@@ -19,29 +17,24 @@ use ApiPlatform\Validator\Exception\ValidationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Silverback\EcommerceBundle\Checkout\CheckoutAgreements;
 use Silverback\EcommerceBundle\Entity\Order;
-use Silverback\EcommerceBundle\Model\PaymentOutcome;
-use Silverback\EcommerceBundle\Model\PaymentStatus;
+use Silverback\EcommerceBundle\Model\StartedPayment;
 use Silverback\EcommerceBundle\Model\StartPaymentInput;
-use Silverback\EcommerceBundle\Payment\Gateway\GatewayAction;
-use Silverback\EcommerceBundle\Payment\Gateway\GatewayOutcome;
 use Silverback\EcommerceBundle\Payment\PaymentManager;
 use Silverback\EcommerceBundle\Payment\PaymentMethods;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Validator\ConstraintViolation;
 use Symfony\Component\Validator\ConstraintViolationList;
 
 /**
- * @implements ProcessorInterface<StartPaymentInput, PaymentOutcome>
+ * @implements ProcessorInterface<StartPaymentInput, StartedPayment>
  */
 final readonly class StartPaymentProcessor implements ProcessorInterface
 {
     public const string TERMS_NOT_ACCEPTED = 'Agree to the terms and conditions before paying.';
     public const string NO_IMMEDIATE_ACCESS_CONSENT = 'Agree to get your downloads straight away, which ends your right to cancel, before paying.';
-    private const array TOP_LEVEL_FIELDS = ['browser'];
 
     public function __construct(
         private Security $security,
@@ -53,7 +46,7 @@ final readonly class StartPaymentProcessor implements ProcessorInterface
     ) {
     }
 
-    public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): PaymentOutcome
+    public function process(mixed $data, Operation $operation, array $uriVariables = [], array $context = []): StartedPayment
     {
         \assert($data instanceof StartPaymentInput);
         $order = $context['read_data'] ?? null;
@@ -84,7 +77,7 @@ final readonly class StartPaymentProcessor implements ProcessorInterface
         }
         $agreedAt = $this->clock->now();
 
-        [$payment, $result] = $this->payments->start($order, $paymentMethod, $data->payload, $data->browser, $request instanceof Request ? $request->getClientIp() : null);
+        $payment = $this->payments->begin($order, $paymentMethod);
         if ($termsRequired) {
             $order->recordTermsAcceptance($agreedAt);
         }
@@ -95,33 +88,6 @@ final readonly class StartPaymentProcessor implements ProcessorInterface
             $this->entityManager->flush();
         }
 
-        if (GatewayOutcome::Declined === $result->outcome && [] !== $result->fieldErrors) {
-            $violations = new ConstraintViolationList();
-            foreach ($result->fieldErrors as $error) {
-                $path = \in_array($error['property'], self::TOP_LEVEL_FIELDS, true) ? $error['property'] : 'payload.' . $error['property'];
-                $violations->add(new ConstraintViolation($error['message'], $error['message'], [], null, $path, null));
-            }
-            throw new ValidationException($violations);
-        }
-        if (GatewayOutcome::Pending === $result->outcome && PaymentStatus::Pending === $payment->getStatus()) {
-            throw new HttpException(502, 'The payment could not be confirmed. Check the order before trying again.');
-        }
-
-        $inProgress = \in_array($payment->getStatus(), [PaymentStatus::Challenge, PaymentStatus::Pending], true);
-
-        return new PaymentOutcome(
-            $payment->getVendorTxCode(),
-            $payment->getStatus()->value,
-            PaymentStatus::Failed === $payment->getStatus() ? $payment->getStatusDetail() : null,
-            $inProgress && null !== $result->action ? self::action($result->action) : null,
-        );
-    }
-
-    /**
-     * @return \ArrayObject<string, mixed>
-     */
-    private static function action(GatewayAction $action): \ArrayObject
-    {
-        return new \ArrayObject(['type' => $action->type->value, 'url' => $action->url, 'fields' => new \ArrayObject($action->fields), 'data' => new \ArrayObject($action->data)]);
+        return new StartedPayment($payment, $paymentMethod, $data->payload, $data->browser, $request instanceof Request ? $request->getClientIp() : null);
     }
 }

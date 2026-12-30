@@ -43,6 +43,8 @@ final readonly class OpayoPiGateway implements PreparingGatewayInterface, Return
     public const string THREE_DS_ROUTE = 'silverback_ecommerce_opayo_3ds';
     public const string PAYPAL_NOT_STARTED = 'The payment could not be started. Try again, or choose another way to pay.';
 
+    private const float IDLE_TIMEOUT = 10.0;
+    private const float MAX_DURATION = 30.0;
     private const string OK = 'Ok';
     private const string THREE_D_AUTH = '3DAuth';
     private const string REDIRECT = 'Redirect';
@@ -593,6 +595,8 @@ final readonly class OpayoPiGateway implements PreparingGatewayInterface, Return
         $options = [
             'auth_basic' => [$this->integrationKey->reveal(), $this->integrationPassword->reveal()],
             'headers' => ['Accept' => 'application/json'],
+            'timeout' => self::IDLE_TIMEOUT,
+            'max_duration' => self::MAX_DURATION,
         ];
         if (null !== $body) {
             $options['json'] = $body;

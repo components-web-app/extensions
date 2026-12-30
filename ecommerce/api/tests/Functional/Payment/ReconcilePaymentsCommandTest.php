@@ -12,7 +12,6 @@
 namespace Silverback\EcommerceBundle\Tests\Functional\Payment;
 
 use Doctrine\DBAL\Connection;
-use Silverback\EcommerceBundle\Entity\IdempotencyRecord;
 use Silverback\EcommerceBundle\Entity\Order;
 use Silverback\EcommerceBundle\Entity\Payment;
 use Silverback\EcommerceBundle\Event\OrderCancelledEvent;
@@ -157,19 +156,16 @@ class ReconcilePaymentsCommandTest extends FunctionalTestCase
         self::assertSame('awaiting_payment', self::readOrder($client, $order['@id'])['state']);
     }
 
-    public function test_reconcile_removes_idempotency_keys_older_than_a_day(): void
+    public function test_idempotency_keys_are_left_to_the_api_components_bundle(): void
     {
-        $client = static::createClient();
-        self::placeOrder($client);
+        static::createClient();
         $connection = static::getContainer()->get('doctrine.dbal.default_connection');
         \assert($connection instanceof Connection);
-        $connection->executeStatement(\sprintf("UPDATE %s SET created_at = '2000-01-01 00:00:00'", IdempotencyRecord::TABLE));
-        self::placeOrder($client, ['other-pdf' => 999], self::OTHER_CUSTOMER);
 
         $display = self::reconcile();
 
-        self::assertStringContainsString('removed 1 idempotency keys', $display);
-        self::assertSame(1, (int) $connection->fetchOne('SELECT COUNT(*) FROM ' . IdempotencyRecord::TABLE));
+        self::assertStringNotContainsString('idempotency', $display);
+        self::assertFalse($connection->createSchemaManager()->tablesExist(['ecommerce_idempotency_record']));
     }
 
     private static function reconcile(): string

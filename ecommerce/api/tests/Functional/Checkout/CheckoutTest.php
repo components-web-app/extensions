@@ -13,6 +13,7 @@ namespace Silverback\EcommerceBundle\Tests\Functional\Checkout;
 
 use ApiPlatform\Test\Client;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Ramsey\Uuid\Uuid;
 use Silverback\EcommerceBundle\Entity\BasketLine;
 use Silverback\EcommerceBundle\Entity\Order;
 use Silverback\EcommerceBundle\Entity\OrderSequence;
@@ -67,7 +68,7 @@ class CheckoutTest extends FunctionalTestCase
 
         $response = $client->request('POST', '/checkout', self::CUSTOMER + [
             'json' => ['billingAddress' => self::ADDRESS],
-            'headers' => ['Idempotency-Key' => 'detached-checkout'] + self::DETACHED_USER['headers'],
+            'headers' => ['Idempotency-Key' => Uuid::uuid4()->toString()] + self::DETACHED_USER['headers'],
         ]);
 
         self::assertResponseStatusCodeSame(201);
@@ -401,9 +402,10 @@ class CheckoutTest extends FunctionalTestCase
         $basket = self::createBasket($client, self::CUSTOMER);
         self::addLine($client, $basket, self::createVariant($client, 'bee-pdf', 1299), 1, self::CUSTOMER);
 
-        $first = self::checkout($client, idempotencyKey: 'press-1');
+        $key = Uuid::uuid4()->toString();
+        $first = self::checkout($client, idempotencyKey: $key);
         self::assertResponseStatusCodeSame(201);
-        $second = self::checkout($client, idempotencyKey: 'press-1');
+        $second = self::checkout($client, idempotencyKey: $key);
 
         self::assertResponseStatusCodeSame(201);
         self::assertSame($first->toArray(), $second->toArray());
@@ -412,32 +414,49 @@ class CheckoutTest extends FunctionalTestCase
         self::assertSame(1, self::entityManager()->getRepository(Order::class)->count([]));
     }
 
-    public function test_checkout_with_reused_idempotency_key_and_different_body_is_a_conflict(): void
+    public function test_checkout_with_reused_idempotency_key_and_different_body_is_refused(): void
     {
         $client = static::createClient();
         $basket = self::createBasket($client, self::CUSTOMER);
         self::addLine($client, $basket, self::createVariant($client, 'bee-pdf', 1299), 1, self::CUSTOMER);
-        self::checkout($client, idempotencyKey: 'press-1');
+        $key = Uuid::uuid4()->toString();
+        self::checkout($client, idempotencyKey: $key);
 
-        self::checkout($client, idempotencyKey: 'press-1', json: ['billingAddress' => ['city' => 'Bath'] + self::ADDRESS]);
+        $response = self::checkout($client, idempotencyKey: $key, json: ['billingAddress' => ['city' => 'Bath'] + self::ADDRESS]);
 
-        self::assertResponseStatusCodeSame(409);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('idempotency_key_reused', $response->toArray(false)['reason']);
         self::assertSame(1, self::entityManager()->getRepository(Order::class)->count([]));
     }
 
-    public function test_the_same_idempotency_key_from_another_customer_is_a_separate_request(): void
+    public function test_the_same_idempotency_key_from_another_customer_is_refused(): void
     {
         $client = static::createClient();
         foreach ([self::CUSTOMER, self::OTHER_CUSTOMER] as $auth) {
             $basket = self::createBasket($client, $auth);
             self::addLine($client, $basket, self::createVariant($client, 'bee-pdf-' . $auth['auth_basic'][0], 1299), 1, $auth);
         }
+        $key = Uuid::uuid4()->toString();
+        self::checkout($client, self::CUSTOMER, $key);
 
-        $first = self::checkout($client, self::CUSTOMER, 'press-1')->toArray();
-        $second = self::checkout($client, self::OTHER_CUSTOMER, 'press-1')->toArray();
+        $response = self::checkout($client, self::OTHER_CUSTOMER, $key);
 
-        self::assertResponseStatusCodeSame(201);
-        self::assertNotSame($first['@id'], $second['@id']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('idempotency_key_other_user', $response->toArray(false)['reason']);
+        self::assertSame(1, self::entityManager()->getRepository(Order::class)->count([]));
+    }
+
+    public function test_checkout_with_an_idempotency_key_that_is_not_a_uuid_is_refused(): void
+    {
+        $client = static::createClient();
+        $basket = self::createBasket($client, self::CUSTOMER);
+        self::addLine($client, $basket, self::createVariant($client, 'bee-pdf', 1299), 1, self::CUSTOMER);
+
+        $response = self::checkout($client, idempotencyKey: 'press-1');
+
+        self::assertResponseStatusCodeSame(400);
+        self::assertSame('idempotency_key_invalid', $response->toArray(false)['reason']);
+        self::assertSame(0, self::entityManager()->getRepository(Order::class)->count([]));
     }
 
     public function test_checkout_without_an_idempotency_key_is_refused(): void

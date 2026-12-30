@@ -17,7 +17,6 @@ use Doctrine\Persistence\ManagerRegistry;
 use Psr\Log\LoggerInterface;
 use Silverback\EcommerceBundle\Entity\Order;
 use Silverback\EcommerceBundle\Entity\Payment;
-use Silverback\EcommerceBundle\Idempotency\IdempotencyListener;
 use Silverback\EcommerceBundle\Model\OrderState;
 use Silverback\EcommerceBundle\Model\PaymentStatus;
 use Silverback\EcommerceBundle\Payment\PaymentManager;
@@ -37,7 +36,6 @@ final readonly class ReconcilePaymentsCommand
         private ManagerRegistry $doctrine,
         private LoggerInterface $logger,
         private PaymentManager $payments,
-        private IdempotencyListener $idempotency,
         private ClockInterface $clock,
         #[Autowire(param: 'silverback_ecommerce.payment.reconcile_after')]
         private int $reconcileAfter,
@@ -84,9 +82,7 @@ final readonly class ReconcilePaymentsCommand
             }
         }
 
-        $pruned = $this->idempotency->prune();
-
-        $io->writeln(\sprintf('Settled %d payments, abandoned %d, cancelled %d expired orders and removed %d idempotency keys.', $settled, $abandoned, $cancelled, $pruned));
+        $io->writeln(\sprintf('Settled %d payments, abandoned %d, cancelled %d expired orders.', $settled, $abandoned, $cancelled));
         if ($errors > 0) {
             $io->error(\sprintf('%d could not be reconciled; see the log.', $errors));
 

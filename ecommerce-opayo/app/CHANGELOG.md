@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.11 (2026-12-30)
+
+### Changed
+- Needs `@cwa/nuxt` 2.0.0-beta.3 or later, as `@cwa/nuxt-ecommerce` does. Nothing else changes in this module.
+
 ## 0.1.0-alpha.10 (2026-12-27)
 
 ### Changed

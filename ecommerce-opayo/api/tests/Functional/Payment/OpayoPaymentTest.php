@@ -12,6 +12,7 @@
 namespace Silverback\EcommerceOpayoBundle\Tests\Functional\Payment;
 
 use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
 use Silverback\EcommerceBundle\Event\OrderCancelledEvent;
 use Silverback\EcommerceBundle\Event\OrderPaidEvent;
 use Silverback\EcommerceBundle\Event\OrderRefundedEvent;
@@ -340,13 +341,30 @@ class OpayoPaymentTest extends FunctionalTestCase
         $client = static::createClient();
         $order = self::placeOrder($client);
         OpayoMock::queue(OpayoMock::challenge(1299));
-        $first = self::pay($client, $order, idempotencyKey: 'pay-1')->toArray();
+        $key = Uuid::uuid4()->toString();
+        $first = self::pay($client, $order, idempotencyKey: $key)->toArray();
 
-        $second = self::pay($client, $order, idempotencyKey: 'pay-1');
+        $second = self::pay($client, $order, idempotencyKey: $key);
 
         self::assertResponseStatusCodeSame(201);
         self::assertSame($first, $second->toArray());
+        self::assertSame('true', $second->getHeaders()['idempotent-replayed'][0]);
         self::assertCount(1, OpayoMock::requests());
+    }
+
+    public function testEveryOpayoRequestGivesUpWellWithinAMinute(): void
+    {
+        $client = static::createClient();
+        $order = self::placeOrder($client);
+        OpayoMock::queue(OpayoMock::challenge(1299));
+
+        self::pay($client, $order);
+
+        self::assertNotSame([], OpayoMock::requests());
+        foreach (OpayoMock::requests() as $request) {
+            self::assertGreaterThan(0, $request['maxDuration']);
+            self::assertLessThanOrEqual(30, $request['maxDuration']);
+        }
     }
 
     public function testPaymentForPaidOrderIsAConflict(): void

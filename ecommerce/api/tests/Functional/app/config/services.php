@@ -27,6 +27,8 @@ use Silverback\EcommerceBundle\Tests\Functional\TestBundle\EventListener\EventRe
 use Silverback\EcommerceBundle\Tests\Functional\TestBundle\EventListener\FailingMailerListener;
 use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Flysystem\TestStorage;
 use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Log\TestLogger;
+use Silverback\EcommerceBundle\State\StartPaymentProcessor;
+use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Payment\FailAfterStartPaymentProcessor;
 use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Payment\FakeGatewayFactory;
 use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Review\TestReviewRequestSender;
 use Silverback\EcommerceBundle\Review\ReviewRequestSenderInterface;
@@ -41,7 +43,8 @@ return static function (ContainerConfigurator $container): void {
     $services->set('logger', TestLogger::class);
     $services->set(TestCouponUsage::class)->args([service(OrderCouponUsage::class)]);
     $services->alias(CouponUsageInterface::class, TestCouponUsage::class);
-    $services->set(FakeGatewayFactory::class)->autoconfigure();
+    $services->set(FakeGatewayFactory::class)->autoconfigure()->args([service('doctrine.dbal.default_connection')]);
+    $services->set(FailAfterStartPaymentProcessor::class)->decorate(StartPaymentProcessor::class)->args([service('.inner')]);
     $services->set(TestReviewRequestSender::class)->decorate(ReviewRequestSenderInterface::class)->args([service('.inner')]);
     $recorder = $services->set(EventRecorder::class);
     foreach (EventRecorder::EVENTS as $event) {

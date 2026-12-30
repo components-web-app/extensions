@@ -27,7 +27,7 @@ final class OpayoMock
     private static array $queue = [];
 
     /**
-     * @var list<array{method: string, url: string, headers: array<string, list<string>>, body: mixed}>
+     * @var list<array{method: string, url: string, headers: array<string, list<string>>, body: mixed, maxDuration: float}>
      */
     private static array $requests = [];
 
@@ -48,7 +48,7 @@ final class OpayoMock
     }
 
     /**
-     * @return list<array{method: string, url: string, headers: array<string, list<string>>, body: mixed}>
+     * @return list<array{method: string, url: string, headers: array<string, list<string>>, body: mixed, maxDuration: float}>
      */
     public static function requests(): array
     {
@@ -56,7 +56,7 @@ final class OpayoMock
     }
 
     /**
-     * @return array{method: string, url: string, headers: array<string, list<string>>, body: mixed}
+     * @return array{method: string, url: string, headers: array<string, list<string>>, body: mixed, maxDuration: float}
      */
     public static function lastRequest(): array
     {
@@ -74,6 +74,7 @@ final class OpayoMock
             'url' => $url,
             'headers' => $options['normalized_headers'] ?? [],
             'body' => \is_string($body) && '' !== $body ? json_decode($body, true) : null,
+            'maxDuration' => (float) ($options['max_duration'] ?? 0),
         ];
 
         return array_shift(self::$queue) ?? throw new \LogicException(\sprintf('Unexpected Opayo request: %s %s', $method, $url));

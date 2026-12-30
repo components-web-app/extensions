@@ -11,6 +11,7 @@
 
 namespace Silverback\EcommerceBundle\Tests\Functional\TestBundle\Payment;
 
+use Doctrine\DBAL\Connection;
 use Silverback\EcommerceBundle\Model\PaymentMethodKind;
 use Silverback\EcommerceBundle\Payment\ApplePayDomainAssociation;
 use Silverback\EcommerceBundle\Payment\Gateway\GatewayConfig;
@@ -21,6 +22,10 @@ use Silverback\EcommerceBundle\Payment\Gateway\PaymentGatewayInterface;
 final readonly class FakeGatewayFactory implements GatewayFactoryInterface
 {
     public const string NAME = 'fake';
+
+    public function __construct(private ?Connection $connection = null)
+    {
+    }
 
     public function getName(): string
     {
@@ -52,6 +57,6 @@ final readonly class FakeGatewayFactory implements GatewayFactoryInterface
 
     public function create(GatewayConfig $config): PaymentGatewayInterface
     {
-        return new FakeGateway($config->secret('apiKey') ?? throw new \LogicException('The fake method has no API key.'), $config->string('publicKey'));
+        return new FakeGateway($config->secret('apiKey') ?? throw new \LogicException('The fake method has no API key.'), $config->string('publicKey'), $this->connection);
     }
 }

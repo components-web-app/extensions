@@ -86,7 +86,9 @@ trait PaymentMethodTrait
         $paymentMethod = self::entityManager()->getRepository(PaymentMethod::class)->findOneBy(['code' => $method]);
         \assert($paymentMethod instanceof PaymentMethod);
 
-        return self::paymentManager()->start($entity, $paymentMethod, $payload, null);
+        $payment = self::paymentManager()->begin($entity, $paymentMethod);
+
+        return [$payment, self::paymentManager()->send($payment, $paymentMethod, $payload, null)];
     }
 
     protected static function fakeTransaction(Payment $payment): string

@@ -94,15 +94,10 @@ final readonly class PaymentManager
         return $gateway->prepare($order, $method, $context) ?? throw new HttpException(502, self::NOT_PREPARED);
     }
 
-    /**
-     * @param array<string, mixed> $payload
-     *
-     * @return array{Payment, GatewayResult}
-     */
-    public function start(Order $order, PaymentMethod $method, array $payload, ?BrowserData $browser, ?string $clientIp = null): array
+    public function begin(Order $order, PaymentMethod $method): Payment
     {
         $this->assertAvailable($method);
-        $gateway = $this->gateways->forMethod($method);
+        $this->gateways->forMethod($method);
         $payment = $this->transaction->run(function () use ($order, $method): Payment|string {
             $this->transaction->lock($order);
             if (OrderState::AwaitingPayment !== $order->getState()) {
@@ -122,6 +117,15 @@ final readonly class PaymentManager
             throw new ConflictHttpException($payment);
         }
 
+        return $payment;
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     */
+    public function send(Payment $payment, PaymentMethod $method, array $payload, ?BrowserData $browser, ?string $clientIp = null): GatewayResult
+    {
+        $gateway = $this->gateways->forMethod($method);
         try {
             $returnUrl = $this->urls->generate(PaymentReturnController::ROUTE, ['paymentId' => $payment->getVendorTxCode()], UrlGeneratorInterface::ABSOLUTE_URL);
             $result = $gateway->start($payment, $method, $payload, new StartContext($returnUrl, $browser, $clientIp));
@@ -135,7 +139,7 @@ final readonly class PaymentManager
             $this->finaliser->apply($payment, $result);
         });
 
-        return [$payment, $result];
+        return $result;
     }
 
     public function handleReturn(Payment $payment, Request $request): ?PaymentStatus

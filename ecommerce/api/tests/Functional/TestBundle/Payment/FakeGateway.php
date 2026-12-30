@@ -26,6 +26,7 @@ use Silverback\EcommerceBundle\Payment\Gateway\ReturnHandlingGatewayInterface;
 use Silverback\EcommerceBundle\Payment\Gateway\StartContext;
 use Silverback\EcommerceBundle\Payment\Gateway\StatusFetchingGatewayInterface;
 use Silverback\EcommerceBundle\Payment\Secret\Secret;
+use Doctrine\DBAL\Connection;
 use Symfony\Component\HttpFoundation\Request;
 
 final readonly class FakeGateway implements PreparingGatewayInterface, ReturnHandlingGatewayInterface, StatusFetchingGatewayInterface, RefundingGatewayInterface, ConnectionTestingGatewayInterface
@@ -34,6 +35,7 @@ final readonly class FakeGateway implements PreparingGatewayInterface, ReturnHan
         #[\SensitiveParameter]
         private Secret $apiKey,
         private ?string $publicKey,
+        private ?Connection $connection = null,
     ) {
     }
 
@@ -46,7 +48,7 @@ final readonly class FakeGateway implements PreparingGatewayInterface, ReturnHan
 
     public function start(Payment $payment, PaymentMethod $method, array $payload, StartContext $context): GatewayResult
     {
-        FakeProvider::$calls[] = ['call' => 'start', 'payment' => $payment->getVendorTxCode(), 'payload' => $payload, 'returnUrl' => $context->returnUrl, 'browser' => null !== $context->browser];
+        FakeProvider::$calls[] = ['call' => 'start', 'payment' => $payment->getVendorTxCode(), 'payload' => $payload, 'returnUrl' => $context->returnUrl, 'browser' => null !== $context->browser, 'inTransaction' => $this->connection?->isTransactionActive()];
         $transactionId = 'fake-tx-' . $payment->getVendorTxCode();
 
         return match ($payload['outcome'] ?? array_shift(FakeProvider::$outcomes)) {

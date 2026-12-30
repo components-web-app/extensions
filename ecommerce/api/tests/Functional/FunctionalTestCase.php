@@ -33,6 +33,7 @@ use Silverback\EcommerceBundle\Tests\Functional\TestBundle\EventListener\EventRe
 use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Flysystem\TestStorage;
 use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Log\TestLogger;
 use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Payment\FakeGatewayFactory;
+use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Payment\FailAfterStartPaymentProcessor;
 use Silverback\EcommerceBundle\Tests\Functional\TestBundle\Payment\FakeProvider;
 use Silverback\EcommerceBundle\Tests\Functional\TestBundle\RateLimiter\TestLimiterStorage;
 use Symfony\Component\Mailer\EventListener\MessageLoggerListener;
@@ -68,6 +69,7 @@ abstract class FunctionalTestCase extends ApiTestCase
         StaticDriver::rollBack();
         TestCouponUsage::reset();
         FakeProvider::reset();
+        FailAfterStartPaymentProcessor::reset();
         TestLogger::reset();
         EventRecorder::reset();
         OrderSequenceRace::reset();

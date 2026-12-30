@@ -38,7 +38,7 @@ final class FakeProvider
     public static array $tokens = [];
 
     /**
-     * @var list<array{call: string, payment: ?string, payload?: array<string, mixed>, returnUrl?: string, browser?: bool, amount?: int}>
+     * @var list<array{call: string, payment: ?string, payload?: array<string, mixed>, returnUrl?: string, browser?: bool, inTransaction?: ?bool, amount?: int}>
      */
     public static array $calls = [];
 

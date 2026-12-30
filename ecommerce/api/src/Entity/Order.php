@@ -28,7 +28,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Cwa\ApiBundle\Entity\Utility\IdTrait;
 use Silverback\EcommerceBundle\Doctrine\DateRangeFilter;
 use Silverback\EcommerceBundle\Doctrine\OwnOrdersFilter;
-use Silverback\EcommerceBundle\Idempotency\IdempotencyListener;
+use Silverback\EcommerceBundle\Idempotency\IdempotencyKeyRequirement;
 use Silverback\EcommerceBundle\Import\OrderSnapshot;
 use Silverback\EcommerceBundle\Model\CheckoutInput;
 use Silverback\EcommerceBundle\Model\DownloadsGranted;
@@ -124,7 +124,7 @@ use Symfony\Component\Validator\Constraints as Assert;
             input: CheckoutInput::class,
             read: false,
             processor: CheckoutProcessor::class,
-            defaults: [IdempotencyListener::ROUTE_DEFAULT => true],
+            defaults: [IdempotencyKeyRequirement::ROUTE_DEFAULT => true],
         ),
         new Post(
             uriTemplate: '/orders/{id}/payments/prepare',
@@ -146,7 +146,7 @@ use Symfony\Component\Validator\Constraints as Assert;
             read: true,
             throwOnNotFound: true,
             processor: StartPaymentProcessor::class,
-            defaults: [IdempotencyListener::ROUTE_DEFAULT => true],
+            defaults: [IdempotencyKeyRequirement::ROUTE_DEFAULT => true],
         ),
         new Post(
             uriTemplate: '/orders/{id}/refund',

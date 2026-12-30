@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.0-alpha.11 (2026-12-30)
+
+### Changed
+- Needs the `components-web-app/api-components-bundle` 2.0.0-beta.6 or later, which stores the first response to each `Idempotency-Key`. The API Components Bundle now handles the key for `POST /checkout` and `POST /orders/{id}/payments`: a retry gets the first response again, errors included. The key must be a UUID, or the request is a 400. The same key with a different request, or from another customer, is a 422.
+- A payment is saved first, and the gateway is called only after that save commits, outside any database transaction. A payment the gateway refuses or doesn't answer keeps its `failed` or `pending` record, and a retry with the same key never calls the gateway again.
+- Order and payment events wait for the API Components Bundle's transaction to commit, and are dropped if it rolls back.
+- `ecommerce:payments:reconcile` no longer removes idempotency keys; the API Components Bundle's `cwa:api:purge-idempotency-keys` does.
+
+### Removed
+- The bundle's own idempotency store and its `ecommerce_idempotency_record` table. Run `doctrine:migrations:diff` and apply the migration: it drops that table and adds the API Components Bundle's new columns.
+
 ## 0.1.0-alpha.10 (2026-12-27)
 
 ### Changed

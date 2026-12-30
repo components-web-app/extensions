@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.11 (2026-12-30)
+
+### Changed
+- Needs `components-web-app/ecommerce-bundle` 0.1.0-alpha.11, which leaves `Idempotency-Key` to the API Components Bundle. A payment the gateway refuses or doesn't answer keeps its record.
+- Every request to Opayo gives up after 30 seconds, and after 10 seconds without data.
+
 ## 0.1.0-alpha.10 (2026-12-27)
 
 ### Changed
