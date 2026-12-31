@@ -8,6 +8,9 @@
 - Order and payment events wait for the API Components Bundle's transaction to commit, and are dropped if it rolls back.
 - `ecommerce:payments:reconcile` no longer removes idempotency keys; the API Components Bundle's `cwa:api:purge-idempotency-keys` does.
 
+### Fixed
+- On `components-web-app/api-components-bundle` 2.0.0-beta.4 or later, 0.1.0-alpha.10 lost the record of a payment the gateway refused or didn't answer: the API Components Bundle runs a request with an `Idempotency-Key` in a transaction, and the error rolled the payment back. This release keeps it.
+
 ### Removed
 - The bundle's own idempotency store and its `ecommerce_idempotency_record` table. Run `doctrine:migrations:diff` and apply the migration: it drops that table and adds the API Components Bundle's new columns.
 
@@ -15,6 +18,9 @@
 
 ### Changed
 - Needs `components-web-app/api-components-bundle` 2.0.0-beta.2 or later. Nothing else changes in this bundle. Upgrading the API Components Bundle needs a database migration: follow its UPGRADE.md.
+
+### Warning
+- Keep `components-web-app/api-components-bundle` below 2.0.0-beta.4 with this release. From 2.0.0-beta.4, a payment the gateway refuses or doesn't answer leaves no record. Use 0.1.0-alpha.11 with 2.0.0-beta.6 instead.
 
 ## 0.1.0-alpha.9 (2026-12-23)
 
