@@ -656,8 +656,10 @@ its cookie, so a shared cache must never store or merge these responses. Product
 ## Idempotency
 `POST /checkout` and `POST /orders/{id}/payments` need an `Idempotency-Key` header holding a new UUID for each press of
 the button, or they give a 400. The API Components Bundle handles the key: a retry with the same key and request within
-a day gets the first response again, errors included, with `Idempotent-Replayed: true`. Its README lists the other
-answers, such as a 422 for the same key with a different request. A payment is saved before its gateway is called, and
+a day gets the first response again, with `Idempotent-Replayed: true`, including the 422 or 502 for a payment the
+gateway refused or didn't answer. A request refused before anything is saved, such as the 409 for a payment already in
+progress or a validation 422, isn't stored under the key, so a retry with that key is checked again. The bundle's README
+lists the other answers, such as a 422 for the same key with a different request. A payment is saved before its gateway is called, and
 the gateway is called once the save has committed, outside any database transaction.
 
 ## Events
